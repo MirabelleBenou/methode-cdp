@@ -1,5 +1,9 @@
 #!/usr/bin/env python3
-"""Session context at the last turn — the handover measure.
+"""Session context at the last turn — the handover measure, as a fallback.
+
+A session is measured by two readings of the `explain-usage` skill (method §6, "The handover"): since November 2026,
+recent sessions no longer keep a local log, and this script has nothing left to read. It stays for a session that
+has one; without a log, it says where it looked and points to the two readings.
 
     python3 -B context.py [<log.jsonl>]
 
@@ -15,7 +19,8 @@ The log is the one given as an argument; without an argument, the most recent of
 of the main session count: a line marked "isSidechain": true (a subagent) is ignored, an
 unreadable line is skipped; the first turn is the first "usage" line of the main session, read with
 the same rules as the last. Without a log or without a "usage" line, the script says so in one
-line (on the error output) and exits with code 1. If the log carries a compaction mark
+line (on the error output: the folders searched, and the pointer to the two readings) and exits with code 1. If the
+log carries a compaction mark
 ("isCompactSummary": true or "subtype": "compact_boundary"), a fourth line, after the
 three, says so: the measure is of the compacted context.
 
@@ -27,6 +32,8 @@ import os
 import sys
 
 KEYS = ("input_tokens", "cache_read_input_tokens", "cache_creation_input_tokens")
+LOGS_ROOT = "~/.claude/projects"
+POINTER = "measure by two readings of the explain-usage skill (method §6, \"The handover\")"
 
 
 def latest_log():
@@ -34,6 +41,18 @@ def latest_log():
     candidates = [c for c in glob.glob(os.path.expanduser("~/.claude/projects/*/*.jsonl"))
                   if "subagents" not in os.path.normpath(c).split(os.sep) and os.path.isfile(c)]
     return max(candidates, key=os.path.getmtime) if candidates else None
+
+
+def folders_searched():
+    """Where latest_log() looked, in one sentence: the projects folder, and what it found there."""
+    root = os.path.expanduser(LOGS_ROOT)
+    if not os.path.isdir(root):
+        return f"{root}/*/ (folder missing)"
+    subs = sorted(os.path.basename(d) for d in glob.glob(os.path.join(root, "*")) if os.path.isdir(d))
+    if not subs:
+        return f"{root}/*/ (no subfolder)"
+    seen = ", ".join(subs[:5]) + (f" and {len(subs) - 5} other(s)" if len(subs) > 5 else "")
+    return f"{root}/*/ ({len(subs)} subfolder(s): {seen}; no .jsonl log outside \"subagents/\")"
 
 
 def measure(path):
@@ -69,7 +88,7 @@ def thousands(n):
 def main(argv):
     path = argv[0] if argv else latest_log()
     if not path:
-        print("context: no log found (~/.claude/projects/*/*.jsonl)", file=sys.stderr)
+        print(f"context: no log found; folders searched: {folders_searched()}; {POINTER}", file=sys.stderr)
         return 1
     try:
         first, usage, compaction = measure(path)
@@ -77,7 +96,7 @@ def main(argv):
         print(f"context: log unreadable ({path}): {error.strerror or error}", file=sys.stderr)
         return 1
     if usage is None:
-        print(f"context: no usage line in {path}", file=sys.stderr)
+        print(f"context: no usage line in {path}; {POINTER}", file=sys.stderr)
         return 1
     total, fixed = total_of(usage), total_of(first)
     print(f"context at the last turn: {thousands(total)} tokens")

@@ -6,7 +6,8 @@ derniers caractères de l'identifiant de la session, celui de la ligne d'attribu
 > **Reprise** — le porteur colle dans une conversation neuve du projet, avec Opus : « Tu es Opus-CdP-<Domaine>.
 > Reprends : rattache en accès push les dépôts <owner> <Projet>, <Projet>-App⟨, <Projet>-Lots, les autres dépôts du
 > domaine⟩ (un clone à la fois), fais git pull dans <Projet>, lis `<Dossier>/CHECKPOINT_<DOMAINE>.md` en entier
-> (§0 d'abord) et suis-le. » Premier geste : poser le témoin ci-dessus par un push.
+> (§0 d'abord) et suis-le. » Premier geste : poser le témoin ci-dessus par un push ; **la première réponse au porteur cite la ligne
+> `Co-Authored-By` de ce commit** (méthode §6, « Le témoin »).
 > *La ligne nomme **tous les dépôts du domaine** : le garde-fou d'une session refuse un rattachement que le porteur n'a pas
 > demandé en toutes lettres, et la ligne collée vaut cette demande.*
 ### <date, heure> · <session de CdP> · point d'entrée de la session suivante · remplace le checkpoint du <date>
@@ -28,6 +29,8 @@ derniers caractères de l'identifiant de la session, celui de la ligne d'attribu
 - **Depuis le checkpoint précédent** : <les lots clos, cités par leur version (ou leur nom) et leur R ; leur détail est au
   journal des versions du plan, pas ici>.
 - **La méthode** est en v<n> (<ce qui a changé>).
+- **Le plan relu** : le <date>, le corps du plan (le produit, les modules, les phases) face à l'état réel — à la passation
+  ou à la clôture d'un lot qui change le produit : <conforme, ou ce qui a été corrigé> (méthode §6).
 - **Le registre** : le prochain numéro se lit au registre, jamais d'après ce fichier ⟨; plusieurs CdP : il se réserve par un push au moment d'écrire (méthode §1 bis)⟩.
 - **Dettes ouvertes** : `<id>` — une demi-ligne chacune (chaque dette a son chantier, cité par son id).
 - **À faire par le porteur** :
@@ -99,11 +102,11 @@ touche.*
 
 ## §6 · Les documents
 
-**Au dépôt `<Projet>`** (source) : <liste, avec leur version>.
+**Au dépôt `<Projet>`** (source) : <liste, avec leur version>, les docs de design (`<Dossier>/Design/`).
 ⟨**Le tableau des chantiers**, avec cette extension : `chantiers.html` (la page fixe) et `chantiers.json` (ses données),
 publiés ensemble en artefact — le lien, un seul, est à la méthode §6 et au README des vivants ; à republier à la
 clôture, au même lien, les deux ensemble.⟩
 **Au dépôt `<Projet>-App`** : le code, `banc/` (v<n>), `PROMPT_DEV_<P>.md` (v<n>), `lots/…`.
-⟨**Au projet, en miroir**, avec cette extension : <liste>.⟩
+⟨**Au projet, en miroir réduit**, avec cette extension : la fiche produit et les checkpoints.⟩
 **Au projet, écrits une fois** : <liste>.
 **Rien à téléverser à la session suivante** : elle reprend par la ligne fixe, en tête de ce fichier.

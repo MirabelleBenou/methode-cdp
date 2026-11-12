@@ -31,11 +31,11 @@ dev, the practical conditions of its command override the brief, which overrides
 
 **Your moves, before the first session**:
 1. On GitHub, **create two empty private repositories**: `<Project>` (the living docs) and `<Project>-App` (the code);
-   protect `main` against force-push and deletion, and turn on **secret protection at push** for the account — it only
-   blocks pushes to **public** repositories; for a private repository, push protection only exists in a **paid
-   organization** (GitHub Team or Enterprise): **a personal account has no option**. On a free account, GitHub does not
-   apply branch rules to private repositories either: **in mode A, on a personal account, no technical
-   safeguard**; the only one is the test bench's secret scan (gate P12 of the dev prompt; [`3_GITHUB.md`](3_GITHUB.md) §5).
+   turn on **secret protection at push** for the account — it only blocks pushes to **public** repositories; for a
+   private repository, it only exists in a **paid organization** (GitHub Team or Enterprise), not on a personal account.
+   **Protect `main` against force-push and deletion**: on a free account, GitHub does not apply branch rules to private
+   repositories, **GitHub Pro (a few dollars a month) applies them**; without it, in mode A, the only technical
+   safeguard is the test bench's secret scan (gate P12 of the dev prompt; [`3_GITHUB.md`](3_GITHUB.md) §5).
 2. On claude.ai, **create the project**; paste into its instructions
    [`1_PROJECT_INSTRUCTIONS.md`](1_PROJECT_INSTRUCTIONS.md) (short version), the `<…>` filled in.
 3. **Customize the skill** ([`skill/SKILL.md`](skill/SKILL.md): its §1 and §8 describe you) and install it in your
@@ -45,7 +45,7 @@ dev, the practical conditions of its command override the brief, which overrides
 
 **What the PL creates at bootstrap, in mode A**: in the living-docs repository, a README, the project's method, the
 checkpoint, the decision log, the plan (and its version log), `workstreams.yaml`, and the scripts copied from the
-package (`archive_workstreams.py`, `make_board.py` for later, `pl_tools/context.py`); in the code repository,
+package (`archive_workstreams.py`, `make_board.py` for later); in the code repository,
 `.gitattributes`, `.gitignore`, the `CHANGELOG` and the dev prompt. Nothing else without a sign.
 
 ## 3 · The cycle of a batch
@@ -55,7 +55,9 @@ it, no gate can be measured. The first product batch comes next.
 
 1. **The study**: the PL measures the actual state (never the assumed one) and decides with you.
 2. **The brief**: a single self-contained document — what the batch does, **what does not move**, the exact list of
-   allowed files, criteria **as deltas against the base**, the stops. Pushed alone on the batch's branch.
+   allowed files, criteria **as deltas against the base**, the stops. Pushed alone on the batch's branch. **A new screen,
+   module or function is only launched after your validated concept**: what the user does there, what they see there, what
+   is outside the batch; the creative detail stays with the PL.
 3. **The dev**: it builds, measures, delivers a commit then a report. If it hits a point that is ambiguous, impossible or
    contrary to the actual state, **it stops** (`STOP_<n>.md`) instead of deciding. **If the PL cannot launch a
    sub-agent**, it gives you a line to paste word for word into a new conversation, with the model, the effort and the
@@ -78,11 +80,15 @@ The **checkpoint** states the actual state under a cap (method §6); every PL se
 **baton** in it (“session active: <last eight characters of the session identifier>”). **Alone, the baton protects you
 from one thing**: a second conversation opened by mistake on the project sees it, and does not write to the living docs.
 
-**The handover is measured** (`templates/context.py`): every turn re-reads the whole context, and the bigger it is, the
+**The handover is measured**, by two readings of the `explain-usage` skill (method §6, “The handover”; `templates/context.py`
+is only a fallback): every turn re-reads the whole context, and the bigger it is, the
 more it costs and the less accurate it is. At the thresholds of [`templates/METHOD.md`](templates/METHOD.md) §6, the PL
-warns you, stops launching batches, then **hands over** — never with a dev in flight: §0 of the checkpoint up to date,
-baton released, push, and the **fixed resume line** to paste into a new conversation. Nothing travels outside the
-repository.
+warns you, stops launching batches, then **recommends the handover, justified by the measure and what is left of the
+queue, and waits for your agreement**: it never hands over alone. Once you have agreed — never with a dev in flight: §0
+of the checkpoint up to date, baton released, push, and the **fixed resume line** to paste into a new conversation.
+Nothing travels outside the repository. **If its conversation is compacted**, it tells you at the head of its reply, then
+re-reads itself from the repository before any other move. **Its first reply quotes the `Co-Authored-By` line of its
+baton commit**: if it does not name Opus, it stops and tells you, and you change the conversation's model.
 
 **The fixed line**, at the top of the checkpoint, under “Opus · new conversation in the project”: “You are
 Opus-PL-<Project>. Resume: attach with push access the repositories <owner> <Project>, <Project>-App (one clone at a
@@ -115,6 +121,7 @@ Each is added without migrating anything. As long as the sign has not occurred, 
 | **The orders repository** | data produced in a session must reach the server without you | `GUIDE.md` §2c; [`templates/SERVER_RUNNER.md`](templates/SERVER_RUNNER.md) §5 |
 | **The local runner** | you drive a game or an application on your PC and the Claude app's bridge does not give your machine | [`templates/LOCAL_RUNNER.md`](templates/LOCAL_RUNNER.md); `templates/METHOD.md` §1 |
 | **The server runner and the deployment** | you administer a production server and you drop the deliverable by hand at every batch | `templates/SERVER_RUNNER.md`; `templates/METHOD.md` §4a |
+| **A one-off audit** | an outside re-read before deciding a freeze, or after an incident | [`templates/AUDIT.md`](templates/AUDIT.md) |
 | **The published board** | you want to see at a glance what is to be done, without reading `workstreams.yaml` | `templates/METHOD.md` §6 (“The workstreams board”); `templates/make_board.py` |
 | **The product sheet** | one product has several module PLs, and what is common (ritual, test bench, pitfalls) repeats in each checkpoint | `templates/METHOD.md` §1a |
 

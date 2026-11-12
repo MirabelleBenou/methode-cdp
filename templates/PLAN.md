@@ -2,7 +2,9 @@
 ### <date> · <PL session>
 
 > *The roadmap by phases, and the version log. The detail of the workstreams lives in `workstreams.yaml`, the
-> decisions in the decision log: the plan does not copy them, it cites them.*
+> decisions in the decision log: the plan does not copy them, it cites them. **Its body (§1 to §5) is re-read against the
+> state at every handover and at the close-out of a batch that changes the product** (method §6): a plan that describes a
+> vanished product misleads the next session.*
 
 ---
 

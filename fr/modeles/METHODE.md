@@ -84,7 +84,7 @@ dérivent, des versions se répartissent par des messages que le porteur relaie 
 au `LISEZ_MOI.md` §2 bis du package méthode.* **Le nombre de sessions de CdP ne se demande pas au porteur** : une session
 porte un domaine ou une suite de features, les passations font le reste.
 
-**Cinq principes** :
+**Six principes** :
 1. **Un CdP en activité = un domaine = un checkpoint à lui.** Personne n'écrit dans le checkpoint d'un autre.
 2. **Ce qui est partagé s'écrit en ajout seul** (registre, plan, `chantiers.yaml`) : aucun récapitulatif réécrit,
    aucune ligne « dernière mise à jour », aucune version d'en-tête sur un fichier partagé — l'historique est dans git.
@@ -94,6 +94,11 @@ porte un domaine ou une suite de features, les passations font le reste.
 5. **Un fichier qui n'est pas en ajout seul a un seul propriétaire** : cette méthode, le prompt du dev, le README des
    vivants, le package méthode et la skill appartiennent à **la session de coordination** (Opus-Coordination) quand il
    y en a une ; **sans coordination (mode B), au premier CdP**.
+6. **Un commit ne porte que les chemins de celui qui l'écrit**, dans tout dépôt partagé (les vivants, le dépôt des
+   lots) : `git add` nomme ses chemins (le dossier de son lot, son checkpoint, les fichiers où il ajoute), jamais
+   `git add -A`, `git add .` ni `git commit -a` ; avant le push, `git diff --cached --name-status` ne montre que ses
+   chemins — un `D` ou un `M` hors des siens arrête tout. *(Cas vécu : un commit a supprimé seize fichiers de deux autres
+   domaines.)*
 
 **Les domaines** : ⟨une ligne par CdP — son nom (`Opus-CdP-<Produit>[-<Module>]`, un module seulement quand un produit
 a plusieurs CdP), ce qu'il porte, son checkpoint (`<Dossier>/CHECKPOINT_<PRODUIT>_<MODULE>.md`) ; plus le coordinateur et
@@ -142,7 +147,9 @@ pré-cadrage restant libres. Elle se libère quand l'exécutant a rendu son dern
 
 **Entre CdP** : un signalement pour un autre domaine devient un chantier de son module, `statut: a-cadrer`,
 `pour: <CdP>` ; **après chaque `pull`, un CdP lit les entrées `pour:` qui le visent**. Le porteur ne relaie plus. Une leçon
-générique est un chantier `module: methode`, `pour:` la session de méthode. **Un changement de méthode qui touche un CdP
+générique est un chantier `module: methode`, `pour:` la session de méthode. **Les constats de l'arbitre** vont aux CdP de
+la même façon, en chantiers `pour:` : son action GitHub n'échoue que s'il est en panne, et **le contrôleur en fait chaque
+semaine le point au porteur** (`CONTROLEUR.md` §1, point 9). **Un changement de méthode qui touche un CdP
 en activité** lui parvient par un message prêt à coller, remis au porteur, et le coordinateur vérifie ensuite sa réponse
 sur le dépôt ; un CdP au témoin libre le trouve par un chantier `pour:` à sa reprise.
 
@@ -253,6 +260,10 @@ en tête de réponse.
 - le commit de base et les pièces qu'il pousse avec lui — rien à téléverser ; **à défaut de dépôt**, la liste exacte
   des fichiers à téléverser, et un rapport d'exécution en `.md` nommé, jamais collé en texte dans le chat.
 
+**Un lot qui crée un écran, un module ou une fonction neufs ne se lance qu'après le concept validé par le porteur** : ce que
+l'utilisateur y fait, ce qu'il y voit, ce qui est hors du lot — quelques lignes, que le cadrage cite. Le détail créatif reste
+au CdP. *(Cas vécu : un module neuf lancé sans concept validé a coûté dix addenda.)*
+
 **Il est autoportant** : avec le prompt du dev, il se suffit. Il ne cite ni un cadrage précédent ni le modèle de cadrage.
 
 **Le mode d'effort** : par défaut, celui de la table du §6 ; High pour une migration, une passe de fond, plusieurs
@@ -303,6 +314,12 @@ cadrage les nomme.
 - **La preuve fonctionnelle passe par les tests** ; un lot purement d'écran se prouve par un contrôle d'écran
   (présence, absence, textes et comptes du DOM), sans capture relue par le dev.
 - **Pas de surconception** : aucune recette au-delà de ce qui prouve le lot ; l'outillage ne mange pas le budget du lot.
+- **Les docs de design vivent au dépôt des vivants** (`<Dossier>/Design/`), pas au projet : un cadrage d'écran nomme ceux
+  qui s'appliquent et leurs sections ; le dev les lit avant de coder, en lecture seule (le prompt du dev en fait
+  l'exception que le cadrage nomme) ; la réception vérifie l'écran contre eux. **Un lot qui change une règle d'interface
+  met le doc à jour dans le même lot** : sinon il ment au lot suivant.
+- **Un cas que le design exclut ne se conçoit, ne se code ni ne se teste** : le cadrage cite les règles d'exclusion ; un
+  constat de relecture qui ne vaut que pour un cas exclu se classe sans correction, motif cité.
 
 ---
 
@@ -320,7 +337,7 @@ cadrage les nomme.
 - **Les images de référence se prennent sur la maquette**, pas sur la base, quand la base porte un défaut qui change le
   rendu ; **un rendu de contrôle n'injecte que la cause attendue**, pour séparer l'effet du bruit.
 - **Une ligne en édition préchoisit la valeur neutre**, jamais une valeur calculée nommée.
-- **Le porteur valide la maquette avant le lancement.** Quand il rouvre une option écartée après l'avoir vue, **la refaire
+- **Le concept se valide avant la maquette** (§3). **Le porteur valide la maquette avant le lancement.** Quand il rouvre une option écartée après l'avoir vue, **la refaire
   plutôt que la défendre**.
 
 ---
@@ -368,17 +385,27 @@ dépôt d'ordres, n'exécute qu'une liste blanche d'actions et y pousse son comp
 déploiement** ; un agent sur un serveur de production, s'il existe, est borné (ni secrets, ni écriture en base, ni root).
 
 **Le circuit, après une réception sans écart** :
-1. **Une application qui a des utilisateurs** : le CdP demande au porteur **un « go » qui nomme l'action** (« go déploiement
-   v<X.Y> ») et le cite dans le champ `go` de l'ordre. **Des fichiers statiques à retour instantané** (une page HTML
-   autoportante) : déploiement direct, sans go.
-2. Il pousse `ordres/<id>.json` ; l'identifiant `AAAA-MM-JJ-NN` est **le suivant au dépôt, pris par le push** (push
-   refusé → `pull`, numéro suivant). **Un ordre ne s'écrit jamais sur un fichier qui existe** : l'identifiant se lit
-   **après** `git pull`, jamais sur une liste lue avant ; l'écriture refuse l'écrasement (`set -o noclobber` avant
-   `cat >`, ou un test `[ -e ordres/<id>.json ]` qui arrête tout) ; avant le push, `git diff --cached --name-status` ne
-   montre qu'**une ligne `A ordres/<id>.json`** — un `M` arrête tout. Un ordre ne se réécrit jamais : pour corriger, un
-   nouvel ordre. *(Leçon vécue : une session a pris un identifiant sur une liste lue avant son `pull` et a écrasé, par
-   `cat >`, l'ordre déjà joué d'une autre session ; le push n'a rien refusé — une modification, pas un ajout.)*
-3. Il lit `resultats/<id>.md` par une **attente bornée** (une à deux minutes en temps normal), jamais une boucle sans fin.
+1. **Une application qui a des utilisateurs** : le CdP demande au porteur **un « go »**, **en une ligne complète, dans un
+   bloc de code, dès la réponse même qui dit le lot prêt à déployer** — jamais une question d'abord (« on déploie ? »), puis
+   la ligne : le porteur ne fait qu'un geste, coller. La ligne nomme **l'action, la cible (la version ou le composant) et le
+   commit**, **sans identifiant d'ordre**, et ⟨avec le tableau publié⟩ se termine par « , et publie le tableau à la clôture »
+   (« go déploiement v<X.Y> <commit>, et publie le tableau à la clôture ») ; le CdP la cite dans le champ `go` de l'ordre.
+   **Un go vaut pour un seul ordre écrit** : une correction, un retour arrière ou un autre commit en demandent un autre.
+   **Pourquoi un go** : le garde-fou de la session juge chaque écriture au dépôt d'ordres sur ce que le porteur a écrit dans la
+   conversation, pas sur la méthode ; tout ordre qu'il refuse attend une ligne du porteur qui le nomme, **jamais de
+   contournement**. **Des fichiers statiques à retour instantané** (une page HTML autoportante) : déploiement direct, sans go.
+2. **L'identifiant** `AAAA-MM-JJ-NN` est **le suivant au dépôt, lu juste avant l'écriture** (après le go, qui ne le nomme
+   pas) et **pris par l'écriture** : un push refusé ou un fichier déjà là arrête la commande → relire, numéro suivant,
+   **sans nouveau go** ; le CdP le donne au porteur avec le compte rendu. *(Cas vécu : deux numéros pris par d'autres CdP
+   entre la ligne et le go ont coûté trois go pour un déploiement.)* **Un ordre ne s'écrit jamais sur un fichier qui
+   existe** et **ne s'écrit jamais par l'API** (le proxy des sessions refuse toute écriture par l'API) : **un clone jetable,
+   en une seule commande qui l'efface en sortant**, même sur une erreur (modèle à `EXECUTANT_SERVEUR.md` §3). Avant le push,
+   `git diff --cached --name-status` ne montre qu'**une ligne `A ordres/<id>.json`** — un `M` arrête tout. Un ordre ne se
+   réécrit jamais : pour corriger, un nouvel ordre. *(Cas vécu : un ordre déjà joué d'une autre session écrasé par `cat >` ;
+   le push n'a rien refusé, une modification n'étant pas un ajout.)*
+3. Il lit `resultats/<id>.md` par **l'attente bornée du package**, `attendre_compte_rendu.sh <id> [délai]`
+   (`modeles/executant-serveur/`), dont le code de sortie dit le statut — jamais une boucle sans fin, **jamais une boucle
+   écrite à la main** *(cas vécu : une boucle maison a fini sur un test faux et affiché « Exit code 1 » sur un ordre réussi)*.
 4. Il dit au porteur la version servie, la santé, la sauvegarde prise, les comptes avant et après ; le porteur valide à l'écran ;
    **puis** la fusion dans `main` (§2, étape 7).
 5. **Le retour** : `revenir` — sur go pour l'application, refusé après une migration ; sans go pour un fichier statique.
@@ -387,9 +414,9 @@ déploiement** ; un agent sur un serveur de production, s'il existe, est borné 
    décision du porteur. **Jamais de restauration de base par l'exécutant serveur** : procédure manuelle ⟨où elle est écrite⟩.
 
 **Le repli** : l'exécutant serveur en panne, le livrable se remet au porteur tel quel (§4, étape 7) et la procédure manuelle
-s'applique. **Le dev ne lit ni n'écrit jamais le dépôt d'ordres, et il partage le disque du CdP : le CdP ne le clone
-qu'après la réception, pour déployer, et supprime ce clone avant tout lancement de dev** (rien ne se joue pendant qu'un
-dev tourne). Le programme, son installateur et son agent éventuel restent hors du circuit des lots de produit : ils ne
+s'applique. **Le dev ne lit ni n'écrit jamais le dépôt d'ordres, et il partage le disque du CdP : le dépôt d'ordres se rattache sans
+clone durable** (le CdP y lit par l'API de GitHub, y écrit par le clone jetable de l'étape 2), rien ne se joue pendant
+qu'un dev tourne. Le programme, son installateur et son agent éventuel restent hors du circuit des lots de produit : ils ne
 changent que par un lot d'outillage.
 
 **Par où une donnée arrive sur le serveur** (le dépôt d'ordres est aussi le **pont d'échange de fichiers**) :
@@ -444,7 +471,10 @@ procédure manuelle, la date de mise en service.⟩
 - `chantiers.yaml` — le champ `fait:` de l'entrée close tient en une ligne, la date et la version, sans le détail —,
   ⟨avec le tableau publié : **puis la page et le fichier de données du tableau régénérés** (ci-dessous)⟩ ;
 - **un commit « Lot v<X.Y> clos »** au dépôt des vivants, dont le message porte la ligne **`Contexte : <N> jetons, dont <F> de charge fixe`**
-  (la mesure de `contexte.py`, « La passation » ci-dessous) ⟨, puis **le miroir au projet**, s'il y en a un⟩ ;
+  (la mesure par deux relevés, « La passation » ci-dessous) ⟨, puis **le miroir au projet**, s'il y en a un⟩ ;
+- **le plan, relu** quand le lot change le produit : le CdP relit le corps du plan (le produit, les modules, les
+  phases) face à l'état réel, et le dit au §0 du checkpoint — en mode A, c'est la seule garde contre un plan qui décrit un
+  produit disparu (« La passation » ci-dessous) ;
 - le **§0 du checkpoint du domaine**, rafraîchi (l'état seulement), **sa file relue face à `chantiers.yaml`**
   (ci-dessous) : la passation ne réécrit plus qu'un état déjà à jour, au moment où le contexte est le plus lourd.
 
@@ -460,8 +490,9 @@ Deux lots reçus le même jour peuvent se clore ensemble.
   **archive neuve** (`<Dossier>/Archives/<NOM>_ARCHIVE_<plage>.md`), figée, jamais réécrite ; pour `chantiers.yaml`, l'archivage est
   automatique (ci-dessous) et `chercher` retrouve une entrée ;
 - ⟨**le miroir au projet**, une extension — le jour où une conversation sans clone doit lire les vivants : le projet en
-  porte une copie, recopiée à chaque clôture par `project_write` avec `local_path` depuis le clone ; **jamais depuis le
-  texte servi par l'outil du projet**. Sans lui, le CdP lit son clone.⟩
+  porte une copie **réduite** — la fiche produit et les checkpoints, recopiés à la clôture s'ils ont changé, par
+  `project_write` avec `local_path` depuis le clone, **jamais depuis le texte servi par l'outil du projet**. **La méthode, les
+  registres et les docs de design ne s'y recopient pas : ils se lisent au dépôt.** Sans le miroir, le CdP lit son clone.⟩
 
 **Les chiffres de la méthode — leur seule source est cette table** ; partout ailleurs, le package y renvoie (« le
 plafond de la méthode §6 »), et un test de la CI le vérifie. Le code des scripts garde ses valeurs par défaut, qui sont
@@ -469,14 +500,14 @@ les mêmes. ⟨Un projet qui en change un le change ici.⟩
 
 | chiffre | valeur | ce qu'il règle |
 |---|---|---|
-| seuils de passation | **charge fixe + 300 000** jetons pour prévenir, **charge fixe + 400 000** au plus tard pour passer la main | la passation (ci-dessous) ; la charge fixe se mesure au premier tour (`contexte.py`) ; ils supposent une fenêtre d'environ 1 M de jetons |
+| seuils de passation | **charge fixe + 300 000** jetons pour prévenir, **charge fixe + 400 000** au plus tard pour recommander la passation | la passation (ci-dessous) ; la charge fixe se mesure au premier tour ; ils supposent une fenêtre d'environ 1 M de jetons ; une relance coûte ~180 000 jetons de charge fixe et de lectures |
 | plafond d'un checkpoint | **10 Ko** (10 240 octets) | contrôle 10 (`--plafond-checkpoint`) |
 | plafond d'une entrée de chantier | **1,5 Ko** (1 536 octets) | contrôle 12 (`--plafond-chantier`) |
 | plafond d'une entrée du registre | **800 caractères** | contrôle 12 (`--plafond-registre`, à partir de `--registre-depuis`) |
 | coupe du registre | **par tranches de cinquante numéros**, au-delà de **~150 Ko** | |
 | délai d'archivage d'un chantier en recette | **sept jours** | `archiver_chantiers.py`, sans `--delai` |
 | modèle et effort par défaut du dev | **Sonnet · Medium** | Opus pour ⟨…⟩ (§1) ; High ou Low (§3) |
-| silence d'un témoin | **24 heures** sans commit de la session | l'information de l'arbitre (`ARBITRE.md` §1, point 4), jamais un chantier ; la même valeur par défaut dans `arbitre.py` |
+| silence d'un témoin | **24 heures** sans commit de la session | l'information de l'arbitre (`ARBITRE.md` §1, point 4), jamais un chantier ; la même valeur par défaut dans `arbitre.py` ; c'est aussi la fenêtre du contrôle du modèle des sessions (« Le témoin ») |
 | constats du contrôleur | **cinq constats** au plus par lundi | `CONTROLEUR.md` §1, point 4 |
 | lecture du registre par le contrôleur | **quatorze jours** d'entrées | `CONTROLEUR.md` §1, point 2 |
 
@@ -544,14 +575,26 @@ plusieurs jours en attendant le porteur. L'absence de tout commit de cette sessi
 ci-dessus est **une information** (la ligne du journal de l'arbitre, s'il existe), jamais un oubli signalé ni un
 chantier : une session qui attend le porteur ne pousse rien.
 
+**Le modèle se constate au témoin** : la **première réponse** de la session au porteur cite la ligne `Co-Authored-By` de son
+commit de témoin, telle quelle. **Si elle ne nomme pas le modèle attendu** (Opus pour un CdP), **la session s'arrête là** —
+ni lecture de plus, ni réception, ni lancement de dev — et le dit au porteur, qui change le modèle de la conversation puis
+relance ; une session qui voit en cours de route un de ses commits signé d'un autre modèle fait de même, et revoit ce
+qu'elle a tranché depuis son dernier commit au bon modèle. Le modèle par défaut de l'interface ne garantit pas celui de la
+conversation. **Chaque partie signe de ses propres lignes d'attribution**, celles de son environnement : le dev signe les
+siennes, jamais celles du CdP, et la règle ne vaut que pour les commits de la session elle-même (le dev est d'un autre
+modèle, que le CdP a choisi au lancement). **L'arbitre, s'il existe, le contrôle aussi** : un commit des vivants qui porte
+une ligne `Claude-Session` et dont aucune ligne `Co-Authored-By` ne nomme le modèle attendu est un constat (la session, l'heure
+de son premier commit ; `ARBITRE.md` §1, point 4) ; un commit sans `Claude-Session` en est exempt, et le modèle attendu se
+règle (Opus par défaut).
+
 **Les `.yaml` des vivants sont du YAML valide** (format strict : une valeur qui porte « : » ou « # » précédé d'une
 espace, ou qui commence par un caractère spécial, s'écrit entre guillemets doubles) : `archiver_chantiers.py normaliser`
 réécrit ce qui ne l'est pas, et **le contrôle 11** de `verifier_vivants.py` le vérifie, de sorte qu'un parseur standard
 lit les mêmes valeurs que les scripts. Le reste de l'outillage tient en trois lignes : ⟨avec le tableau publié,
 `chantiers.json` est un extrait de `chantiers.yaml` (les chantiers ouverts : les clos sont archivés) en champs courts, un
-fichier de données assez petit pour être lu en entier (« Le tableau des chantiers », ci-dessous)⟩ ; `contexte.py` a ses gardes
-(sans journal ni ligne `usage`, il le dit et sort en code 1) et ne mesure que la session principale, jamais un
-sous-agent ; la CI des scripts tourne en Python 3.11, 3.12 et 3.13.
+fichier de données assez petit pour être lu en entier (« Le tableau des chantiers », ci-dessous)⟩ ; `contexte.py`, en
+repli, ne mesure que la session principale, jamais un sous-agent, et dit où il a cherché quand il ne trouve rien ; la CI
+des scripts tourne en Python 3.11, 3.12 et 3.13.
 
 ⟨**extension : tableau publié** (`NOYAU.md` §6 ; sans elle, ce paragraphe ne s'applique pas et le CdP lit
 `chantiers.yaml`) — **Le tableau des chantiers** — la page lisible de `chantiers.yaml` : **une page fixe et son fichier de
@@ -572,16 +615,27 @@ d'essai se supprime (avec l'accord du porteur, comme toute suppression) :
   - **régénérer après le dernier `git pull` / rebase, jamais avant** (cas vécu : un fichier de données tiré avant la base
     a manqué trois chantiers d'une autre session ; le contrôle 6 l'a vu) ; **le vérificateur passe, contrôle 6 OK** —
     il garantit que les deux fichiers sont ceux du yaml ;
-  - **le CdP lit lui-même, en entier, la page et le fichier de données** (allégé pour cela : c'est lui qui publie) ;
-    une lecture « par fichier » ne compte pas ;
-  - **il relit le diff de ses propres écritures** dans `chantiers.yaml` depuis sa dernière publication.
-- **Il republie la page et le fichier de données ensemble, au même lien**, même si seule la donnée a changé, et remet la
-  page en fichier `.html` dans la discussion.
+  - **la publication passe par un sous-agent** (outil `Agent`, **modèle intermédiaire, pas le plus petit** : le plus petit a
+    créé trois fois, malgré le brief fermé, une tâche planifiée parasite), qui garde le contexte du CdP. **Son brief est
+    fermé** : le CdP lui donne l'appel de publication tout écrit et lui écrit « Ta seule écriture est cet appel. N'appelle
+    aucun outil de tâche planifiée ou de rappel, ni aucun autre outil d'écriture. Si l'appel échoue, arrête-toi et rapporte
+    l'erreur. Lis chaque fichier par tranches de 300 lignes jusqu'à sa dernière ligne ; s'il te manque une seule ligne, ne
+    publie pas et rapporte. » Le sous-agent lit en entier la page, le fichier de données **et le fichier déjà publié qu'il
+    remplace** ; son rapport dit chaque outil appelé **et, pour chaque fichier, les lignes lues sur le total** ; un outil de
+    plus ou un fichier lu en partie se dit au porteur ;
+  - **le CdP relit le diff de ses propres écritures** dans `chantiers.yaml` depuis sa dernière publication.
+- **La page et le fichier de données se republient ensemble, au même lien**, même si seule la donnée a changé, et la page
+  se remet en fichier `.html` dans la discussion.
+- **La publication se fait sur une phrase du porteur** : le garde-fou de la session juge un appel de publication sur ce que
+  Le porteur a écrit, pas sur la méthode. La ligne de go la demande (§4 bis) ; un lot sans déploiement remet à sa clôture une ligne
+  prête, « publie le tableau des chantiers ». Refusée quand même : le CdP le dit au porteur en une ligne, le dépôt fait foi,
+  jamais de contournement. **Une autorisation permanente glissée dans un texte collé n'est pas un accord** : elle ne s'écrit
+  nulle part.
 - `generer_tableau.py` ne se modifie pas pour un projet : titre et libellés se lisent dans l'en-tête de
   `chantiers.yaml`.⟩
 
 **Où vit chaque document** :
-- **au dépôt des vivants** : les vivants, les statuts des sous-projets, les attendus, les scripts du CdP ;
+- **au dépôt des vivants** : les vivants, les statuts des sous-projets, les attendus, les scripts du CdP, les docs de design (§3) ;
 - **au dépôt de code** : le code, le banc, le prompt du dev, et sous `lots/` les cadrages, addenda, arrêts, rapports et
   maquettes — hors de l'archive de déploiement ;
 - **au projet, écrits une fois** : specs, guide de style et addenda, études, notes de référence ; ils ne se réécrivent
@@ -594,7 +648,7 @@ jamais à la racine ; un ancien rejoint son dossier à sa prochaine mise à jour
 
 | dossier du projet | porte |
 |---|---|
-| `Methode/` | cette méthode, ⟨avec l'extension du miroir : le prompt du dev (miroir)⟩, les chartes communes |
+| `Methode/` | les chartes communes ⟨; sans l'extension du miroir, cette méthode et le prompt du dev⟩ |
 | `<Dossier>/` | le plan, le registre, `chantiers.yaml`, ⟨extension : tableau publié — `chantiers.html` et `chantiers.json`, `generer_tableau.py`⟩, le checkpoint, les notes de référence |
 | `<Dossier>/Archives/` | les archives figées |
 | `<Dossier>/Specs/` · `<Dossier>/GuideDeStyle/` | les références du produit |
@@ -604,40 +658,54 @@ jamais à la racine ; un ancien rejoint son dossier à sa prochaine mise à jour
 dépôt. **Plus de prompt de reprise** (la passation, ci-dessous). **Les images** passent dans la discussion, jamais par les fichiers du projet.
 
 **La passation se mesure, elle ne se devine pas** :
-- **Ce qui se mesure** : la taille du contexte au dernier tour, et la charge fixe du premier tour, par
-  `python3 -B <Dossier>/outils_cdp/contexte.py` (copié du package) : trois lignes, le contexte au dernier tour, la charge
-  fixe, et le travail au-dessus de la charge fixe (la différence). Ce n'est pas le cumul consommé depuis le début de la
-  session, qui grossit bien plus vite.
+- **Ce qui se mesure** : la taille du contexte au dernier tour, par **deux relevés** de la skill `explain-usage` (les
+  sessions récentes ne gardent plus de journal local : `contexte.py` ne trouve plus rien et reste en repli). Le CdP appelle
+  la skill **deux fois de suite, chaque appel seul dans sa requête** : lancés dans le même bloc d'appels, ils tombent dans la
+  même requête et donnent un écart de 0. **Une requête est un aller-retour du modèle, pas un message du porteur** : le second
+  appel part dès que le premier a répondu, **dans le même tour**, sans rendre la main ni faire autre chose entre les deux.
+  **Sans graphique** : la skill en réclame un, et le dessiner est un geste de plus qui fausse la mesure ; l'argument de
+  chaque appel est, tel quel, « Relevé pour la méthode §6 : aucun graphique, aucune explication, seulement les nombres. »
+  Chaque relevé donne les cumuls de la conversation (`requests` et les jetons `input`, `cacheWrite`, `cacheRead`) : si
+  `requests` n'a pris que 1, **le contexte est la différence des sommes `input` + `cacheWrite` + `cacheRead`** des deux
+  relevés ; sinon, la mesure est à refaire. **Le travail** est ce contexte moins la charge fixe mesurée. Un groupe `summary`
+  dans un relevé signale une compaction. **Une estimation ne remplace jamais la mesure** *(cas vécu : un CdP estimait
+  230 000 jetons, les deux relevés en ont donné 407 335)*.
 - **Pourquoi des seuils** : chaque tour relit tout le contexte, cache compris. Plus il est gros, plus chaque tour coûte
   et plus la qualité baisse. **Les seuils se comptent au-dessus de la charge fixe** : avant son premier geste, la
   session paie les instructions système, les définitions des outils, les instructions du projet et la mémoire, et le
   CdP n'y peut rien. Mesurée le 1er novembre 2026 au premier tour, avant toute lecture, sur deux projets, elle était de
   **151 083** et de **156 577** jetons. Un seuil absolu, qui compte cette charge comme du travail, ne laissait qu'environ
-  100 000 jetons de travail à un CdP seul, et un CdP a passé la main après un seul relevé. La charge fixe change avec la
-  plateforme : d'où la mesure à chaque session, plutôt qu'un chiffre figé.
-  **Ce qu'elle est** : celle de la plateforme (instructions système, outils natifs, mémoire, instructions du projet).
-  **Débrancher les connecteurs ne la réduit que d'environ 1 %** (mesure : −1,3 % sans un connecteur de stockage), car
-  un connecteur différé ne pèse que son nom : l'économie se cherche dans **ce que les sessions lisent**.
+  100 000 jetons de travail à un CdP seul, et un CdP a passé la main après un seul relevé. **La charge fixe se mesure, elle
+  ne se suppose pas** : les deux relevés du premier tour, avant toute lecture, la donnent ; une session qui ne l'a pas prise
+  retient la plus basse mesurée dans le projet, que le checkpoint porte. Elle est celle de la plateforme : **débrancher les
+  connecteurs ne la réduit que d'environ 1 %** (mesure : −1,3 % sans un connecteur de stockage), car un connecteur différé ne
+  pèse que son nom : l'économie se cherche dans **ce que les sessions lisent**.
 - **Les seuils sont à la table « Les chiffres de la méthode »** (ci-dessus), qui dit aussi la fenêtre qu'ils
-  supposent, **une seule règle quel que soit le nombre de CdP**. Le CdP les compare à la ligne « travail au-dessus de la
-  charge fixe » de `contexte.py` : **au premier**, il prévient le porteur en tête de sa réponse (« Contexte : ~N jetons, dont ~F de
-  charge fixe — passation à prévoir ») et ne lance plus de lot neuf, il finit celui en cours ; **au second au plus tard**, ou à une fin
-  de file naturelle avant, ou au premier signe de saturation, il passe la main.
+  supposent, **une seule règle quel que soit le nombre de CdP**. Le CdP les compare au travail mesuré : **au premier**, il
+  prévient le porteur en tête de sa réponse (« Contexte : ~N jetons, dont ~F de charge fixe — passation à prévoir ») et ne lance
+  plus de lot neuf, il finit celui en cours ; **au second au plus tard**, à une fin de file naturelle avant, ou au premier
+  signe de saturation, il **recommande la passation en la justifiant** (le contexte mesuré, ce qui reste de la file, les signes
+  vus) et **attend l'accord du porteur** : **un CdP ne passe jamais la main de lui-même**, ni ne l'annonce d'avance (« après
+  ce chantier »). Garder la session pour un petit lot coûte moins qu'une relance (table) et évite les passations en chaîne.
+  **Au-delà du second seuil, sans accord**, il ne lance plus aucun dev et redit sa recommandation en tête de chaque réponse.
 - **Quand on mesure — trois moments** : **à chaque lot clos** (la ligne `Contexte : <N> jetons, dont <F> de charge fixe` du commit de
-  clôture),
-  **avant chaque lancement de dev**, et **au moins tous les dix échanges**.
-- **Si le produit compacte la conversation** (il peut le faire de lui-même), `contexte.py` mesure un contexte réduit :
-  le seuil n'arrive jamais et le CdP continue sur un résumé. **C'est le risque le plus
-  probable** ([`DEPENDANCES_CLAUDE.md`](../DEPENDANCES_CLAUDE.md)). La parade : les trois moments de mesure, la passation à une fin de file naturelle
-  sans attendre le seuil, et la ligne « compactage vu » que `contexte.py` écrit quand il en trouve la marque — alors on
-  passe la main.
+  clôture), **avant chaque lancement de dev**, et **au moins tous les dix échanges**.
+- **Une compaction** (le produit peut compacter la conversation de lui-même) fait baisser le compte de jetons mais **perd ce
+  que la session avait lu** : les règles, la fiche, le texte des cadrages ; les seuils ne disent plus rien de la fiabilité du
+  CdP. **C'est le risque le plus probable** ([`DEPENDANCES_CLAUDE.md`](../DEPENDANCES_CLAUDE.md)). Dès qu'il la voit (le relevé
+  la signale), le CdP **le dit au porteur en tête de réponse**, puis, **avant tout autre geste** : mesure par deux relevés ; relit
+  **depuis le dépôt, pas depuis son résumé**, la méthode, le §0 et la file de son checkpoint, le cadrage et le rapport du lot en
+  cours ; **vérifie sur le dépôt ce qu'il croit fait** (une clôture se constate à ses éléments, en tête de ce §6) ; et dit au
+  porteur ce que son résumé avait faux ou oublié. *(Cas vécu : un lot annoncé à moitié clos, un contexte estimé six fois trop
+  bas.)* La ligne `Contexte :` de la clôture suivante porte « compaction vue ».
 - **Pas de passation avec un dev en vol** : la session qui passe la main attend la fin du lot, ou son arrêt ; la
   session neuve ne peut pas joindre par `SendMessage` le sous-agent de l'ancienne. Son travail n'est pas perdu pour
   autant : il pousse sa branche à chaque étape (§2).
-- **Au seuil de passation**, **le CdP passe la main**, sans attendre qu'on le lui demande, d'un bloc, en une réponse :
+- **Sur l'accord du porteur**, **le CdP passe la main**, d'un bloc, en une réponse :
   1. le §0 du checkpoint du domaine (déjà rafraîchi à chaque lot clos, §6) complété sur l'état réel — où on en est, ce
      qui bloque, ce qui attend le porteur —, **sa file relue face à `chantiers.yaml`** (ce qui manque s'inscrit, ce qui est
-     clos sort), **les signes de saturation vus pendant la session notés (ou « aucun »)**, et la ligne fixe en tête
+     clos sort), **le corps du plan relu** face à l'état (le produit, les modules, les phases) **et dit au §0**,
+     **les signes de saturation vus pendant la session notés (ou « aucun »)**, et la ligne fixe en tête
      vérifiée : elle nomme **tous les dépôts du domaine** (§7) ;
   2. le témoin remis à « aucune — libre depuis <heure> » ;
   3. push ⟨, puis le miroir au projet⟩ ;
@@ -650,7 +718,7 @@ dépôt. **Plus de prompt de reprise** (la passation, ci-dessous). **Les images*
 - **La reprise peut être lancée par la session elle-même** : une tâche planifiée unique dont le prompt est la ligne
   fixe ; le porteur ouvre la session dans sa liste de tâches. Quand le porteur n'est pas là pour l'ouvrir, la ligne fixe suffit.
 - **Au premier signe de saturation** avant le seuil (pertes de fil, contradictions, une décision oubliée) : la
-  passation, dès que le dev a rendu (jamais avec un dev en vol). **Chaque passation note les signes vus, ou
+  recommandation de passation, dès que le dev a rendu (jamais avec un dev en vol). **Chaque passation note les signes vus, ou
   « aucun »** : ces notes servent à recalibrer les seuils sur des mesures, pas sur une impression.
 - Le contexte d'un sous-agent (dev, ou une lecture déléguée) ne compte pas dans celui du CdP ; son crédit, si.
 
@@ -670,7 +738,7 @@ dépôt. **Plus de prompt de reprise** (la passation, ci-dessous). **Les images*
 - **Un chantier introuvable dans `chantiers.yaml` est peut-être archivé** : le chercher par
   `python3 -B <Dossier>/archiver_chantiers.py chercher <id ou mot> --chantiers <Dossier>/chantiers.yaml --archives <Dossier>/Archives`
   (`--partout` : dans toutes les valeurs), jamais en recréant l'entrée.
-- ⟨Avec un exécutant serveur : le clone du dépôt d'ordres suit le §4 bis ; relire `resultats/` par une attente bornée, jamais une boucle sans fin.⟩
+- ⟨Avec un exécutant serveur : le dépôt d'ordres se rattache sans clone durable et s'écrit par un clone jetable (§4 bis) ; `resultats/` se lit par l'attente bornée du package, jamais par une boucle écrite à la main.⟩
 
 **Git et GitHub** : voir `3_GITHUB.md` §5 du package — tags, releases et suppressions de branche par le porteur ; clone
 d'une seule branche ; lignes d'attribution ; aucun secret ; **`git fetch origin main` avant `git push`** (un clone peu

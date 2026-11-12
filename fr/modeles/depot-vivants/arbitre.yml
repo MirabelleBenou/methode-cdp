@@ -12,8 +12,10 @@
 #      le checkpoint en retard, archiver, régénérer le tableau, ajouter une ligne au journal de l'arbitre ;
 #   3. si des fichiers ont changé, UN SEUL commit « Arbitre <date> : … » (le message est celui du script), poussé
 #      après un `git pull --rebase`, avec un seul nouvel essai si le push est refusé ;
-#   4. il met le résumé du script dans la page du passage, puis ÉCHOUE si le script a rendu le code 1 (au moins un
-#      chantier nouveau) ou 2 (un fichier manque, un script échoue) : GitHub prévient alors le porteur.
+#   4. il met le résumé du script dans la page du passage. L'action n'ÉCHOUE que si l'arbitre est en panne (code 2 :
+#      un fichier manque, un script échoue) ou si son push est refusé deux fois : GitHub prévient alors le porteur.
+#      Un chantier nouveau (code 1) ne la fait plus échouer, une annotation seule l'indique : le chantier est adressé à
+#      son CdP, et le contrôleur en fait le point au porteur chaque semaine (`CONTROLEUR.md` §1, point 9).
 # Aucun jeton de modèle, aucun secret : le seul droit demandé est d'écrire dans le dépôt (`contents: write`).
 name: arbitre
 
@@ -42,6 +44,9 @@ env:
   JOURNAL_PLAN: Dossier/PLAN.md
   METHODE: Methode/METHODE.md
   FICHE: ""
+  # Le modèle que nomment les sessions de CdP dans la ligne Co-Authored-By de leurs commits : un autre modèle devient
+  # un constat. Vide : le contrôle est retiré.
+  MODELE_ATTENDU: Opus
   # Le numéro de la première entrée du registre que mesure le contrôle 12 (les anciennes ne se réécrivent pas) ;
   # vide : le registre n'est pas mesuré.
   REGISTRE_DEPUIS: ""
@@ -70,6 +75,7 @@ jobs:
           if [ -n "$METHODE" ]; then args+=(--methode "$METHODE"); fi
           if [ -n "$FICHE" ]; then args+=(--fiche "$FICHE"); fi
           if [ -n "$REGISTRE_DEPUIS" ]; then args+=(--registre-depuis "$REGISTRE_DEPUIS"); fi
+          args+=(--modele-attendu "$MODELE_ATTENDU")
           code=0
           python3 -B "$SCRIPT" "${args[@]}" > "$RUNNER_TEMP/arbitre.txt" 2>&1 || code=$?
           cat "$RUNNER_TEMP/arbitre.txt"
@@ -97,23 +103,34 @@ jobs:
             git pull --rebase origin "$GITHUB_REF_NAME" && git push origin "HEAD:$GITHUB_REF_NAME" && pousse=1
           fi
           if [ "$pousse" -eq 0 ]; then
-            echo "::error::Le push a été refusé deux fois : rien n'est forcé."
+            echo "::error::Le push a été refusé deux fois : rien n'est forcé. Le dire à la coordination."
             exit 1
           fi
 
-      - name: Résumé, et échec si le script a rendu 1 ou 2
+      - name: Résumé, et échec si l'arbitre est en panne
         if: always()
         shell: bash
         env:
           CODE: ${{ steps.passage.outputs.code }}
         run: |
+          case "${CODE:-}" in
+            0) titre="Rien de nouveau" ;;
+            1) titre="Chantier(s) nouveau(x) déposé(s), adressé(s) aux CdP — rien à faire pour le porteur" ;;
+            *) titre="Arbitre en panne — à signaler à la coordination" ;;
+          esac
           {
+            echo "**$titre**"
+            echo
             echo '### Arbitre des vivants'
             echo '```'
             cat "$RUNNER_TEMP/arbitre.txt" 2>/dev/null || echo "(pas de sortie)"
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
-          if [ "${CODE:-2}" != "0" ]; then
-            echo "::error::L'arbitre a rendu le code ${CODE:-2} (1 : chantier nouveau ; 2 : contrôle impossible)."
-            exit 1
-          fi
+          case "${CODE:-}" in
+            0) ;;
+            1) echo "::notice::L'arbitre a déposé au moins un chantier nouveau ; il est adressé à son CdP (voir le journal de l'arbitre). Rien à faire pour le porteur." ;;
+            *)
+              echo "::error::L'arbitre est en panne (code 2 : un fichier manque ou un script échoue). Le dire à la coordination."
+              exit 1
+              ;;
+          esac

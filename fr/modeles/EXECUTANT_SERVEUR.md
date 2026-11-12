@@ -1,5 +1,5 @@
-# L'exécutant serveur — un programme déterministe sur le serveur de production, piloté par un dépôt d'ordres · v3
-### 28 octobre 2026 · v2 le 30 octobre : le dépôt d'ordres, pont d'échange de fichiers · v3 le 31 octobre : le dépôt d'ordres cloné après la réception seulement · éprouvé sur un projet réel (une application web sous Docker Compose et deux pages HTML autoportantes)
+# L'exécutant serveur — un programme déterministe sur le serveur de production, piloté par un dépôt d'ordres · v4
+### 28 octobre 2026 · v2 le 30 octobre : le dépôt d'ordres, pont d'échange de fichiers · v3 le 31 octobre : le dépôt d'ordres cloné après la réception seulement · v4 : le go en une ligne, l'ordre posé par un clone jetable, l'attente par un script commun · éprouvé sur un projet réel (une application web sous Docker Compose et deux pages HTML autoportantes)
 
 *Pour un projet dont le livrable tourne **sur un serveur que le porteur administre**. Le CdP y déploie lui-même, sur le
 « go » du porteur, sans que personne ne dépose de fichier ni ne lance de commande. Le reste de la méthode ne change pas :
@@ -51,7 +51,7 @@ peut tout.
 CdP (cloud)                      GitHub                           serveur
 ───────────                      ──────                           ───────
 réception sans écart
-porteur : « go déploiement v1.2.3 »
+porteur : « go déploiement v1.2.3 <commit> »
 pousse ordres/<id>.json  ──────► dépôt d'ordres (privé)
                                         ▲     │  chaque minute (minuteur systemd, SSH sortant)
                                         │     ▼
@@ -66,19 +66,37 @@ lit le compte rendu, dit au porteur
 fusion dans main
 ```
 
-1. **Une application qui a des utilisateurs** : après une réception sans écart, le CdP demande au porteur **un « go » qui
-   nomme l'action** — « go déploiement v1.2.3 », pas « go » ni « ok » — et le cite mot pour mot dans le champ `go` de
-   l'ordre (leçon ④).
-2. **Il pousse `ordres/<id>.json`** au dépôt d'ordres. L'identifiant est `AAAA-MM-JJ-NN` : **le suivant au dépôt, lu
-   après `git pull` et pris par le push** — push refusé → `git pull`, numéro suivant, comme un numéro de décision.
-   **Un ordre ne s'écrit jamais sur un fichier qui existe** : l'écriture refuse l'écrasement (`set -o noclobber` avant
-   `cat >`, ou un test `[ -e ordres/<id>.json ]` qui arrête tout) et, avant le push, `git diff --cached --name-status` ne
-   montre qu'**une ligne `A ordres/<id>.json`** — un `M` arrête tout. Leçon vécue : un identifiant pris sur une liste lue
-   avant le `git pull` a écrasé, par `cat >`, l'ordre déjà joué d'une autre session ; le push n'a rien refusé (une
-   modification, pas un ajout). Un ordre ne se réécrit jamais : pour corriger, un nouvel ordre.
-3. **Il lit `resultats/<id>.md`** : une à deux minutes en temps normal. **Attente bornée** (une relecture toutes les
-   20 à 30 s, quelques minutes au plus), **jamais une boucle sans fin** ; passé le délai, il le dit au porteur et lance
-   `etat`.
+1. **Une application qui a des utilisateurs** : après une réception sans écart, le CdP demande au porteur **un « go »**
+   en une ligne complète, dans un bloc de code, dès la réponse qui dit le lot prêt (méthode §4 bis, étape 1) : l'action, la
+   cible (version ou composant) et le commit, sans identifiant d'ordre — « go déploiement v1.2.3 <commit> » (avec le tableau
+   publié, « , et publie le tableau à la clôture » en fin de ligne) ; pas « go » ni « ok ». Il la cite mot pour mot dans le
+   champ `go` de l'ordre (leçon ④). **Un go vaut pour un seul ordre** ; l'outil de la session refuse l'écriture qu'il n'a pas
+   vue demandée, et ce refus ne se contourne pas : l'ordre attend une ligne du porteur.
+2. **Il pose `ordres/<id>.json`** au dépôt d'ordres. L'identifiant est `AAAA-MM-JJ-NN` : **le suivant au dépôt, lu juste
+   avant l'écriture** (`gh api repos/<owner>/<Projet>-Ordres/contents/ordres --jq '.[].name'`) et **pris par l'écriture** :
+   push refusé ou fichier déjà là → relire, numéro suivant, **sans nouveau go** ; le CdP le donne au porteur avec le compte
+   rendu. **Il écrit par un clone jetable, jamais par l'API** (le proxy des sessions refuse toute écriture par l'API) : l'ordre
+   est écrit dans un fichier local hors de tout dépôt, puis **une seule commande** le pose et efface le clone en sortant,
+   même sur une erreur :
+   ```
+   d=$(mktemp -d /tmp/ordre.XXXXXX) && trap 'rm -rf "$d"' EXIT \
+    && git clone -q --depth 1 --filter=blob:none --sparse https://github.com/<owner>/<Projet>-Ordres "$d/c" \
+    && git -C "$d/c" sparse-checkout set ordres \
+    && [ ! -e "$d/c/ordres/<id>.json" ] && cp <ordre local> "$d/c/ordres/<id>.json" \
+    && git -C "$d/c" add ordres/<id>.json \
+    && [ "$(git -C "$d/c" diff --cached --name-status)" = "$(printf 'A\tordres/<id>.json')" ] \
+    && git -C "$d/c" commit -q -F <message local> && git -C "$d/c" push -q origin HEAD:main
+   ```
+   **Un ordre ne s'écrit jamais sur un fichier qui existe** (le test `[ ! -e … ]`) et ne montre, avant le push, qu'**une
+   ligne `A ordres/<id>.json`** — un `M` arrête tout. Leçon vécue : un identifiant pris sur une liste lue avant le `git
+   pull` a écrasé, par `cat >`, l'ordre déjà joué d'une autre session ; le push n'a rien refusé (une modification, pas un
+   ajout). Un ordre ne se réécrit jamais : pour corriger, un nouvel ordre.
+3. **Il lit `resultats/<id>.md`** par **l'attente bornée du package**, jamais par une boucle écrite à la main :
+   `sh <Dossier>/outils_cdp/attendre_compte_rendu.sh <id> [délai]` (`modeles/executant-serveur/attendre_compte_rendu.sh`,
+   copié avec ses deux valeurs remplacées) relit le compte rendu par l'API toutes les 15 s, s'arrête dès un statut final ou
+   à 240 s, l'imprime, et **son code de sortie dit le statut** : 0 réussi, 1 refusé, échec ou interrompu, 2 aucun compte
+   rendu au délai (lancer `etat`, puis le dire au porteur), 3 encore « en cours » (relancer l'attente). Leçon vécue : une
+   boucle maison a fini sur un test faux, et l'outil a affiché « Exit code 1 » sur un ordre réussi.
 4. **Il dit au porteur** la version servie, la santé, la sauvegarde prise et les comptes avant et après. Le porteur valide
    à l'écran ; **puis** la fusion dans `main`, comme sans exécutant serveur. Un compte rendu en échec : le CdP le dit, avec
    le nom de la sauvegarde ; la base ne se restaure que sur décision du porteur, **par la procédure manuelle**.
@@ -101,8 +119,8 @@ fusion dans main
    comme pour tout fichier, sans passer par le pont. *Sur le pourquoi et les options écartées : [`LISEZ_MOI.md`](../LISEZ_MOI.md) §2
    quater.*
 
-**Le CdP qui déploie rattache le dépôt d'ordres en écriture** ; le moment de son clone suit la méthode §4 bis
-([`DEPENDANCES_CLAUDE.md`](../DEPENDANCES_CLAUDE.md) dit pourquoi). **Le dev ne le lit ni ne l'écrit** : il n'est pas dans sa commande, et le prompt du dev le lui
+**Le CdP qui déploie rattache le dépôt d'ordres en écriture, sans le cloner durablement** (méthode §4 bis ;
+[`DEPENDANCES_CLAUDE.md`](../DEPENDANCES_CLAUDE.md) dit pourquoi). **Le dev ne le lit ni ne l'écrit** : il n'est pas dans sa commande, et le prompt du dev le lui
 interdit. **Un push depuis un clone peu profond qui n'a pas fait `git fetch` envoie l'arbre entier, que le proxy refuse
 pour sa taille (413) : `git fetch origin main` avant `git push`.**
 
@@ -469,7 +487,7 @@ le repli.
   validation réelle du porteur ; il est écrit par le CdP, et c'est la règle de la méthode — pas le code — qui l'impose
   (**limite connue**) ;
 - **le dépôt d'ordres contre un sous-agent** — **limite connue** : un sous-agent hérite des rattachements de la session ;
-  supprimer le clone du dépôt d'ordres avant le dev n'est qu'une barrière d'usage, pas un contrôle d'accès ;
+  ne laisser aucun clone durable du dépôt d'ordres n'est qu'une barrière d'usage, pas un contrôle d'accès ;
 - **une source externe autorisée** dont le contenu change : le sha256 ne protège que s'il est donné dans l'ordre ;
 - **la panne du disque ou du serveur** : la sauvegarde entière du serveur reste le dernier filet ;
 - **le remplissage** de `entree/` par la clé de transfert : les seuils de place refusent les écritures suivantes, ils ne
@@ -484,8 +502,8 @@ le repli.
    l'application livre dans son archive, et bloquait l'adoption du commit servi.
 3. **L'essai à blanc vérifie que l'outil graphique de l'exploitant voit ce qu'on lui prépare** : un gestionnaire de
    fichiers web ne suivait pas un lien symbolique posé pour lui.
-4. **L'outil de la session peut bloquer la poussée d'un ordre de production sur un « go » ambigu** : demander un go qui
-   nomme l'action, et le citer dans l'ordre.
+4. **L'outil de la session peut bloquer la poussée d'un ordre de production sur un « go » ambigu** : demander, du premier
+   coup, un go en une ligne qui nomme l'action, la cible et le commit, et le citer dans l'ordre.
 5. **Une sonde en lecture seule avant tout script qui modifie le système** (inventaire, sonde du disque), et le script
    s'essaie sur une machine simulée, retour arrière compris.
 6. **Une donnée produite en session arrive par le dépôt d'ordres, pas par un dépôt de plus.** Un dépôt de données privé

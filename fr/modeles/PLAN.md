@@ -2,7 +2,9 @@
 ### <date> · <session de CdP>
 
 > *La feuille de route par phases, et le journal des versions. Le détail des chantiers vit dans `chantiers.yaml`, les
-> décisions au registre : le plan ne les recopie pas, il les cite.*
+> décisions au registre : le plan ne les recopie pas, il les cite. **Son corps (§1 à §5) se relit face à l'état à chaque
+> passation et à la clôture d'un lot qui change le produit** (méthode §6) : un plan qui décrit un produit disparu trompe
+> la session suivante.*
 
 ---
 

@@ -23,12 +23,12 @@ What I want to build: <description: the product, the users, the stack if you hav
 
 Bootstrap the project:
 1. Ask me, as numbered options with your recommendation, the questions that decide the project's method: the type of deliverable and where it is deployed — is there a production server that I administer (a VM, a dedicated server)? if so, steer towards the server runner (templates/SERVER_RUNNER.md: orders repository, deployment on my go) rather than handing over files, and tell me which orders repository to create —, whether the code is public (if it is and the batches repository is missing, stop and ask me for it), the versioning, depending on whether each deliverable is deployed per batch (whose version is computed by the rule of the method §2, step 6 and announced in the brief) or released (no version per batch: the batch completes “Unreleased”, the release is made at my request), the stack, what the test bench will have to measure. A single series of questions, then you settle the rest and tell me.
-2. Initialize the living-docs repository: README, Method/METHOD_<P>.md drawn from the template (generic part kept, specific part filled in), <Folder>/CHECKPOINT_<P>.md, DECISION_LOG_<P>.md (D1: the adoption of the method and my answers), PLAN_<P>.md, workstreams.yaml (the test bench as the first workstream, then the first batches), with make_board.py and archive_workstreams.py copied from the package for later (neither published board nor mirror in the project as long as no sign calls for it: CORE.md §6), and pl_tools/ with context.py.
+2. Initialize the living-docs repository: README, Method/METHOD_<P>.md drawn from the template (generic part kept, specific part filled in), <Folder>/CHECKPOINT_<P>.md, DECISION_LOG_<P>.md (D1: the adoption of the method and my answers), PLAN_<P>.md, workstreams.yaml (the test bench as the first workstream, then the first batches), with make_board.py and archive_workstreams.py copied from the package for later (neither published board nor mirror in the project as long as no sign calls for it: CORE.md §6), and pl_tools/ for your throwaway scripts (the context is measured by two readings of the explain-usage skill, with no script: method §6, “The handover”).
 3. Initialize the code repository: .gitattributes (export-ignore of bench/, batches/, the dev prompt and itself), .gitignore, CHANGELOG.md, DEV_PROMPT_<P>.md drawn from the template — in the batches repository if the code is public, never in the public repository —, and the skeleton of the application if the stack is decided — by a first dev batch, not by you.
 4. Give me back the full text of the project instructions, to paste.
 5. Propose the first batch to me: the test bench (tooling batch), then the first product batch.
 
-Tell me at the end what you wrote: repository, commit, path.
+Tell me at the end what you wrote: repository, commit, path. And quote, as it stands, the Co-Authored-By line of your first commit: if it does not name Opus, stop there and tell me, I will change the conversation's model (method §6, “The baton”).
 ```
 
 ---
@@ -46,7 +46,7 @@ Tell me at the end what you wrote: repository, commit, path.
 
 ## C · Resuming a project already under the method (next PL session)
 
-*No need for this file: paste the domain's fixed line, which the PL gives at every handover and the living-docs README
+*No need for this file: paste the domain's fixed line, which the PL gives you, on your agreement, at every handover and the living-docs README
 holds — “You are Opus-PL-<Domain>. Resume: attach with push access the repositories <owner> <domain repositories> (one
 clone at a time), git pull in <living-docs repository>, read `<domain checkpoint>` in full (§0 first) and follow it.”
 Nothing to upload. The line names all the domain's repositories: a session's safeguard refuses an attachment you have
@@ -74,5 +74,5 @@ The domains in activity: <one line per PL: its name, its checkpoint, its reposit
 6. Give me back the full text of the project instructions, several-PL version (1_PROJECT_INSTRUCTIONS.md), to paste.
 7. Announce the coordination and what changes to each PL: if active, by a ready-to-paste message you hand to me, then check its reply in the repository; if its baton is free, by a for: workstream it will read when it resumes (method §1a).
 
-Tell me at the end what you wrote: repository, commit, path.
+Tell me at the end what you wrote: repository, commit, path. Your first reply quotes, as it stands, the Co-Authored-By line of your baton commit: if it does not name Opus, stop there and tell me.
 ```

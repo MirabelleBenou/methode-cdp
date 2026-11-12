@@ -1,5 +1,5 @@
-# THE DOCUMENT CONTROLLER — <Project> · v1
-### <date> · <coordination session> · read by the weekly scheduled task · drawn from the PL method package v21
+# THE DOCUMENT CONTROLLER — <Project> · v2
+### <date> · <coordination session> · read by the weekly scheduled task · drawn from the PL method package v23
 
 *A fresh Opus session, started every Monday by a scheduled task, after the arbiter's run
 ([ARBITER.md](ARBITER.md)). It is **the guarantor of the documents' form**: it spots omission and drift early — a
@@ -73,15 +73,23 @@ before then.
    ```
    - <YYYY-MM-DD HH:MM> · <n> finding(s) · footprint: method <x> KB, sheet <y> KB, checkpoints <z> KB (the heaviest: <domain> <w> KB) · <variation of the footprint since the previous line, in KB, or “first measure”> · Context: <N> tokens, of which <F> of fixed load
    ```
-   `Context` is the measure of `python3 -B <Folder>/pl_tools/context.py` (the line of a PL's closing commit, method §6), run
-   before the line is written.
+   `Context` is the measure by two readings of the `explain-usage` skill (the line of a PL's closing commit, method §6,
+   “The handover”), taken before the line is written.
    The footprint is what a PL reads when it resumes: it must **go down or stabilize**; a rise of more than 10% in a week
    is itself a finding for the coordinator (within the ceiling).
 7. **A single commit**: “Controller <date>: <n> finding(s)” or “Controller <date>: documents in order”, with the log and, as
    the case may be, `workstreams.yaml` and `workstreams.html`; `git fetch origin main`, rebase, push. Push refused:
    `git pull --rebase`, a single new attempt.
 8. **The summary**: the final reply, short — the date, each finding in one line (the document, the nature, the holder), the
-   footprint and its variation, the commit pushed. Without a finding: “Documents in order on <date>”, then the footprint.
+   footprint and its variation, the commit pushed. Without a finding: “Documents in order on <date>”, then the footprint. It
+   ends with the paragraph of point 9.
+9. **The arbiter's week** — a paragraph at the end of the summary, **for the owner, in plain words**: the arbiter no longer
+   alerts the owner for a finding, only when it is down. Read the lines of `Method/ARBITER_LOG.md` for the past week and the
+   `arbiter-c*` workstreams filed during the week (`git log --since='1 week ago' -- <Folder>/workstreams.yaml`, and their
+   current status). Say, without jargon: how many runs (a day with no line: “the arbiter did not run on <date>”); each
+   finding in a sentence — what was wrong, the PL aimed at, handled (accepted) or waiting for how many days; and **what the
+   owner has to do**, most often “nothing: the PLs take care of it when they resume”, otherwise the exact action (relaunch a
+   domain whose baton is free and whose finding has waited for more than a week, for example).
 
 ## §2 · Whom to address a finding to
 
@@ -118,7 +126,7 @@ before then.
    timeout of 10 minutes), read `Method/CONTROLLER.md` in full and follow it to the letter: what you read, the five
    categories of finding, the findings of the ceiling of method §6, proved by quotation, one workstream per finding, one log line, a single
    commit. You correct no document, you send no message, you open no other session. The commits end with the session's
-   attribution lines. Your final reply is the summary of §1.8.
+   attribution lines. Your final reply is the summary of §1.8 and its paragraph of §1.9.
    ```
    The prompt does not change when the procedure changes: it reads it.
 5. **The first Monday**, run the task by hand; read the log line and the findings. **A false finding is fixed in this

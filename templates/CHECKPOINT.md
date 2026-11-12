@@ -6,7 +6,8 @@ session's identifier, the one in the session attribution line of its commits)*
 > **Resume** — the owner pastes into a new conversation of the project, with Opus: “You are Opus-PL-<Domain>.
 > Resume: attach with push access the repositories <owner> <Project>, <Project>-App⟨, <Project>-Batches, the domain's
 > other repositories⟩ (one clone at a time), git pull in <Project>, read `<Folder>/CHECKPOINT_<DOMAIN>.md` in full
-> (§0 first) and follow it.” First move: set the baton above by a push.
+> (§0 first) and follow it.” First move: set the baton above by a push; **the first answer to the owner quotes the
+> `Co-Authored-By` line of that commit** (method §6, “The baton”).
 > *The line names **all the domain's repositories**: a session's safeguard refuses an attachment the owner has not
 > asked for in so many words, and the pasted line stands for that request.*
 ### <date, time> · <PL session> · entry point of the next session · replaces the checkpoint of <date>
@@ -28,6 +29,8 @@ session's identifier, the one in the session attribution line of its commits)*
 - **Since the previous checkpoint**: <the closed batches, cited by their version (or their name) and their D; their
   detail is in the plan's version log, not here>.
 - **The method** is at v<n> (<what changed>).
+- **The plan re-read**: on <date>, the plan's body (the product, the modules, the phases) against the real state — at
+  the handover or at the close-out of a batch that changes the product: <compliant, or what was corrected> (method §6).
 - **The decision log**: the next number is read in the log, never from this file ⟨; several PLs: it is reserved by a push at the moment of writing (method §1a)⟩.
 - **Open debts**: `<id>` — half a line each (every debt has its workstream, cited by its id).
 - **To do by the owner**:
@@ -99,11 +102,11 @@ the table a PL touches.*
 
 ## §6 · The documents
 
-**In the `<Project>` repository** (source): <list, with their version>.
+**In the `<Project>` repository** (source): <list, with their version>, the design docs (`<Folder>/Design/`).
 ⟨**The workstreams board**, with this extension: `workstreams.html` (the fixed page) and `workstreams.json` (its data),
 published together as an artifact — the link, a single one, is in method §6 and in the living-docs README; to republish
 at close, at the same link, both together.⟩
 **In the `<Project>-App` repository**: the code, `bench/` (v<n>), `DEV_PROMPT_<P>.md` (v<n>), `batches/…`.
-⟨**In the project, as a mirror**, with this extension: <list>.⟩
+⟨**In the project, as a reduced mirror**, with this extension: the product sheet and the checkpoints.⟩
 **In the project, written once**: <list>.
 **Nothing to upload to the next session**: it resumes with the fixed line at the top of this file.

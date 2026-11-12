@@ -87,6 +87,26 @@ class TestRobustness(ContextCase):
     def test_no_log(self):
         self.assertOneLine(self.context(), "no log")
 
+    def test_without_a_log_the_message_names_the_folders_searched_and_points_to_the_two_readings(self):
+        root = self.home / ".claude" / "projects"
+        missing = self.context()
+        self.assertOneLine(missing, f"{root}/*/ (folder missing)")
+        for expected in ("explain-usage", "two readings", "method §6"):
+            self.assertIn(expected, missing.stderr)
+        (root / "project-a").mkdir(parents=True)
+        (root / "project-b" / "subagents").mkdir(parents=True)
+        self.log("project-b/subagents/agent.jsonl", usage(1, 1, 1))
+        present = self.context()
+        self.assertOneLine(present, "no log found; folders searched: ")
+        for expected in (f"{root}/*/", "2 subfolder(s): project-a, project-b", "subagents", "two readings"):
+            self.assertIn(expected, present.stderr)
+
+    def test_a_log_without_usage_also_points_to_the_two_readings(self):
+        self.log("p/session.jsonl", {"type": "user"})
+        output = self.context()
+        self.assertOneLine(output, "no usage line")
+        self.assertIn("explain-usage", output.stderr)
+
     def test_empty_projects_folder(self):
         (self.home / ".claude" / "projects" / "p").mkdir(parents=True)
         self.assertOneLine(self.context(), "no log")

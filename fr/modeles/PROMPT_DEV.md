@@ -120,6 +120,10 @@ pousse-la à chaque étape** (la mort de la session du CdP ne doit pas emporter 
 déballe hors du clone (`git archive HEAD | tar -x -C <dossier>/livre`) et contrôle là : tests, lint, syntaxe.
 *Un contrôle de bout en bout hors archive est permis s'il prouve un critère que les tests ne couvrent pas : il vit dans
 `/tmp`, jamais dans le dépôt, et sa sortie va au rapport.*
+**Un commit ne porte que tes chemins** : `git add` nomme tes fichiers (jamais `git add -A`, `git add .` ni `git commit
+-a`), et avant chaque push `git diff --cached --name-status` ne montre que eux — un `D` ou un `M` hors des tiens arrête
+tout, au dépôt des lots comme ailleurs, d'autres écrivant dans les dépôts partagés. **Tes lignes d'attribution sont celles
+de ton propre environnement**, jamais celles de la session du CdP.
 
 **6 — La maquette — seulement si le cadrage la demande.** Sinon, pas de navigateur, pas d'image, **et tu ne relis
 aucune capture** (elles saturent ta session).
@@ -197,7 +201,8 @@ appelée » pour les autres.
 - ⛔ **`banc/`, ce prompt, `.gitattributes`, le cadrage et ses addenda** : s'ils échouent ou se contredisent, tu
   t'arrêtes et tu le dis ; tu ne les corriges pas.
 - ⛔ **Ne lis ni les chemins des copies du CdP** (§2) **ni le dépôt des vivants** — même rattaché à la session, même cloné
-  sur le disque (dis-le alors au rapport) — **ni les documents du projet claude.ai** : ils sont au CdP.
+  sur le disque (dis-le alors au rapport) — **ni les documents du projet claude.ai** : ils sont au CdP. **Seule exception,
+  en lecture seule : les docs de design que le cadrage nomme, avec leurs sections** (méthode §3).
 - ⛔ ⟨Projet avec un exécutant serveur :⟩ le dépôt d'ordres : tu ne le lis ni ne l'écris, même s'il est rattaché à la
   session ou si son clone traîne sur le disque (dis-le alors au rapport) ; un ordre ne se pousse que par le CdP, et le
   déploiement n'est jamais ton geste.

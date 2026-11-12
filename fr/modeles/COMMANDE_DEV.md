@@ -1,7 +1,7 @@
 # LA COMMANDE DU DEV — le lancement en sous-agent, et la ligne de repli
 
-*Le CdP lance le dev lui-même (outil `Agent`, en arrière-plan), avec le modèle et le mode d'effort du cadrage, **après
-avoir supprimé le clone du dépôt d'ordres s'il en a un** (le sous-agent partage son disque ; méthode §4 bis). Pour un
+*Le CdP lance le dev lui-même (outil `Agent`, en arrière-plan), avec le modèle et le mode d'effort du cadrage, **le dépôt
+d'ordres n'ayant aucun clone durable sur le disque que le sous-agent partage** (méthode §4 bis). Pour un
 livrable publié par release, qui ne porte pas de version, `v<X.Y>` se lit `<nom du lot>` partout ci-dessous : branche
 `lot/<nom du lot>`. Le dev
 part **sans le contexte du CdP** : cette commande est tout ce qu'il sait en plus du dépôt. Elle tient en quatre parts.
@@ -24,7 +24,7 @@ Rapport attendu : lots/v<X.Y>/<RAPPORT_DEV.md | RAPPORT_DEV_<n>.md>.
 2 · LES CONDITIONS PRATIQUES — elles priment sur le cadrage et le prompt
 - Ton dossier de travail : /home/claude/dev_<lot>/ ; jamais <les chemins des copies du CdP>, qu'il occupe lui-même.
 - Tu ne pousses que sur lot/v<X.Y> <code public : et sur lot/<lot> du dépôt public, où tu pousses le code seul>.
-- Fin de chaque message de commit, ces lignes : <les lignes d'attribution imposées par la session du CdP, recopiées telles quelles>.
+- Fin de chaque message de commit, **tes propres** lignes d'attribution, celles que ton environnement t'impose, jamais celles de la session du CdP. Un commit ne porte que tes chemins (prompt du dev, §3 étape 5).
 - ⟨Projet dont la CI tourne sur les branches de lot : le code et ses tests partent dans le même commit. Un push intermédiaire qui n'est pas encore vert (une étape, un arrêt) porte `[skip ci]` dans son message : la CI ne tourne pas et personne n'est prévenu à tort. **Le commit de livraison est vert et ne porte jamais `[skip ci]`.**⟩
 - <Les outils déjà présents : navigateur à tel chemin, ne pas le réinstaller ; version de l'interpréteur.>
 <Les dépôts rattachés, les clones à part, les branches seules, aucun processus en arrière-plan : au prompt du dev, qui les porte. Un projet sans prompt du dev les redit ici.>

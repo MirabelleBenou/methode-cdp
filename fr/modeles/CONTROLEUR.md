@@ -1,5 +1,5 @@
-# LE CONTRÔLEUR DES DOCUMENTS — <Projet> · v1
-### <date> · <session de coordination> · lu par la tâche planifiée hebdomadaire · tiré du package méthode CdP v21
+# LE CONTRÔLEUR DES DOCUMENTS — <Projet> · v2
+### <date> · <session de coordination> · lu par la tâche planifiée hebdomadaire · tiré du package méthode CdP v23
 
 *Une session Opus neuve, lancée chaque lundi par une tâche planifiée, après le passage de l'arbitre
 ([ARBITRE.md](ARBITRE.md)). Elle est **le garant de la forme des documents** : elle repère tôt l'oubli et la dérive — un
@@ -73,15 +73,23 @@ point 6) ; aucun chiffre n'est écrit ici avant.
    ```
    - <AAAA-MM-JJ HH:MM> · <n> constat(s) · socle : méthode <x> Ko, fiche <y> Ko, checkpoints <z> Ko (le plus lourd : <domaine> <w> Ko) · <variation du socle depuis la ligne précédente, en Ko, ou « première mesure »> · Contexte : <N> jetons, dont <F> de charge fixe
    ```
-   `Contexte` est la mesure de `python3 -B <Dossier>/outils_cdp/contexte.py` (la ligne du commit de clôture d'un CdP,
-   méthode §6), lancé avant d'écrire la ligne.
+   `Contexte` est la mesure par deux relevés de la skill `explain-usage` (la ligne du commit de clôture d'un CdP,
+   méthode §6, « La passation »), prise avant d'écrire la ligne.
    Le socle est ce qu'un CdP lit à sa reprise : il doit **baisser ou se stabiliser** ; une hausse de plus de 10 % en une
    semaine est elle-même un constat pour le coordinateur (dans la limite du plafond).
 7. **Un seul commit** : « Contrôleur <date> : <n> constat(s) » ou « Contrôleur <date> : documents conformes », avec le
    journal et, s'il y a lieu, `chantiers.yaml` et `chantiers.html` ; `git fetch origin main`, rebaser, pousser. Push refusé :
    `git pull --rebase`, un seul nouvel essai.
 8. **Le résumé** : la réponse finale, courte — la date, chaque constat en une ligne (le document, la nature, le
-   propriétaire), le socle et sa variation, le commit poussé. Sans constat : « Documents conformes au <date> », puis le socle.
+   propriétaire), le socle et sa variation, le commit poussé. Sans constat : « Documents conformes au <date> », puis le socle. Il se
+   termine par le paragraphe du point 9.
+9. **La semaine de l'arbitre** — un paragraphe à la fin du résumé, **pour le porteur, en clair** : l'arbitre n'alerte plus le
+   porteur pour un constat, seulement quand il est en panne. Lire les lignes de `Methode/ARBITRE_JOURNAL.md` de la
+   semaine écoulée et les chantiers `arbitre-c*` déposés dans la semaine (`git log --since='1 week ago' -- <Dossier>/chantiers.yaml`,
+   et leur statut actuel). Dire, sans jargon : combien de passages (un jour sans ligne : « l'arbitre n'a pas tourné le
+   <date> ») ; chaque constat en une phrase — ce qui clochait, le CdP visé, traité (recette) ou en attente depuis combien de
+   jours ; et **ce que le porteur doit faire**, le plus souvent « rien : les CdP s'en chargent à leur reprise », sinon l'action
+   exacte (relancer un domaine dont le témoin est libre et dont un constat attend depuis plus d'une semaine, par exemple).
 
 ## §2 · À qui adresser un constat
 
@@ -118,7 +126,7 @@ point 6) ; aucun chiffre n'est écrit ici avant.
    10 minutes), lis `Methode/CONTROLEUR.md` en entier et suis-le à la lettre : ce que tu lis, les cinq catégories de
    constat, les constats du plafond de la méthode §6, prouvés par citation, un chantier par constat, une ligne de journal, un seul commit.
    Tu ne corriges aucun document, tu n'envoies aucun message, tu n'ouvres aucune autre session. Les commits se terminent
-   par les lignes d'attribution de la session. Ta réponse finale est le résumé du §1.8, en français.
+   par les lignes d'attribution de la session. Ta réponse finale est le résumé du §1.8 et son paragraphe du §1.9, en français.
    ```
    Le prompt ne change pas quand la procédure change : il la lit.
 5. **Le premier lundi**, lancer la tâche à la main ; lire la ligne du journal et les constats. **Un faux constat se corrige

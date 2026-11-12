@@ -120,7 +120,12 @@ serves while nothing has been handed over or deployed.
   log, plan and workstreams append-only; a decision number is reserved by a push; a deliverable has a single batch in flight, its
   version is computed when the batch takes it (deployed per batch) or does not exist per batch (released: method §2, step 6); `pull` before every write, a
   conflict shows at the `pull` instead of being overwritten.
-- **The mirror in the project** (an extension, `CORE.md` §6: when a conversation without a clone must read the living docs): at every close-out, each modified file is copied over with the project tool by sending
+- **A commit carries only the paths of whoever writes it** (method §1a, principle 6): `git add` names its files, never `-A`,
+  `.` nor `commit -a`, and before the push `git diff --cached --name-status` shows only them — a `D` or an `M` outside
+  its own stops everything.
+- **The mirror in the project** (an extension, `CORE.md` §6: when a conversation without a clone must read the living docs) is
+  **reduced**: the product sheet and the checkpoints, copied over at close-out if they changed; the method, the decision
+  logs and the design docs are read in the repository (method §6). Each file is copied over with the project tool by sending
   the file from the clone (`project_write` with `local_path`), under the same name. **Never from the text the project
   tool returns**: it returns everything as text, with no byte-exact proof. A GitHub “Sync now” of the project is not
   automatic — the mirror by the PL spares you that action.
@@ -140,9 +145,10 @@ serves while nothing has been handed over or deployed.
 | **Dev session opened by hand** | it may fail to attach a private repository | the PL's sub-agent inherits the repositories of their session |
 | **Single-branch clone** | `git fetch origin main` does not create `origin/main` | write `git fetch origin main:refs/remotes/origin/main` |
 | **Batch branch tracking `origin/main`** | the end-of-turn hook believes there are unpushed commits | set `branch.<batch>.merge` and add the branch to `remote.origin.fetch` |
-| **Attribution lines** | the session imposes its lines in the commits | on a public repository, they show: be aware of it |
-| **Secrets** | a pushed `.env` is published forever | only `.env.example` holds values, dummy ones; check before the first push; **turn on secret protection at push** (an account setting) — it only blocks pushes to **public** repositories; for a private repository, push protection only exists in a **paid organization** (GitHub Team or Enterprise), **a personal account has no option**: **the only safeguard is then the test bench's scan** (gate P12 of the dev prompt) |
-| **`main` without protection** | a force-push or a deletion of `main` is possible | **a branch rule** that blocks both. *On a free account, GitHub does not apply branch rules to private repositories: public repositories can be protected; private ones keep the written rule (the dev pushes only its branch).* |
+| **Attribution lines** | the session imposes its lines in the commits | **each party puts its own** (the dev its own, never the PL's); on a public repository, they show: be aware of it |
+| **A commit that carries other people's files** | `git add -A` or `commit -a` in a shared repository takes along or deletes what is not one's own *(sixteen files of two other domains deleted by one commit)* | `git add` names its paths; `git diff --cached --name-status` before the push (method §1a, principle 6) |
+| **Secrets** | a pushed `.env` is published forever | only `.env.example` holds values, dummy ones; check before the first push; **turn on secret protection at push** (an account setting) — it only blocks pushes to **public** repositories; for a private repository, push protection only exists in a **paid organization** (GitHub Team or Enterprise), **not on a personal account**: **the only safeguard is then the test bench's scan** (gate P12 of the dev prompt) |
+| **`main` without protection** | a force-push or a deletion of `main` is possible | **a branch rule** that blocks both. *On a free account, GitHub does not apply it to private repositories; **GitHub Pro, a personal subscription of a few dollars a month, applies it** — that is the option, and what it protects: `main` against force-push and deletion. Without it, public repositories can be protected; private ones keep the written rule (the dev pushes only its branch).* |
 | **`dist/` folder ignored but tracked** | `git add` does not pick it up | `git add -f` |
 | **HTTP 413 rejection on push** | a push from a shallow clone that has not run `fetch` sends the whole tree, which the proxy refuses for its size (it is not a fast-forward refusal) | `git fetch origin main` before pushing |
 | **Case of the repository name** | the session clones in lowercase | both work; the canonical address is the one from creation |

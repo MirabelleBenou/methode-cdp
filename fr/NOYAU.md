@@ -30,12 +30,12 @@ par « Décidé sans toi : … » ; une question simple reçoit une réponse dir
 conditions pratiques de sa commande priment sur le cadrage, qui prime sur le prompt du dev pour ce que fait le lot.
 
 **Tes gestes, avant la première session** :
-1. Sur GitHub, **crée deux dépôts privés vides** : `<Projet>` (les vivants) et `<Projet>-App` (le code) ; protège `main`
-   contre le force-push et la suppression, et active au compte **la protection des secrets au push** — elle ne bloque que
-   les pushes vers des dépôts **publics** ; pour un dépôt privé, la protection au push n'existe que dans une **organisation
-   payante** (GitHub Team ou Enterprise) : **un compte personnel n'a aucune option**. Sur un compte gratuit, GitHub
-   n'applique pas non plus les règles de branche aux dépôts privés : **en mode A, sur un compte personnel, aucun garde
-   technique** ; le seul est le scan de secrets du banc (porte P12 du prompt du dev ; [`3_GITHUB.md`](3_GITHUB.md) §5).
+1. Sur GitHub, **crée deux dépôts privés vides** : `<Projet>` (les vivants) et `<Projet>-App` (le code) ; active au compte
+   **la protection des secrets au push** — elle ne bloque que les pushes vers des dépôts **publics** ; pour un dépôt
+   privé, elle n'existe que dans une **organisation payante** (GitHub Team ou Enterprise), pas sur un compte personnel.
+   **Protège `main` contre le force-push et la suppression** : sur un compte gratuit, GitHub n'applique pas les règles de
+   branche aux dépôts privés, **GitHub Pro (quelques dollars par mois) les applique** ; sans lui, en mode A, le seul garde
+   technique est le scan de secrets du banc (porte P12 du prompt du dev ; [`3_GITHUB.md`](3_GITHUB.md) §5).
 2. Sur claude.ai, **crée le projet** ; colle dans ses instructions
    [`1_INSTRUCTIONS_PROJET.md`](1_INSTRUCTIONS_PROJET.md) (version courte), les `<…>` remplis.
 3. **Personnalise la skill** ([`skill/SKILL.md`](skill/SKILL.md) : ses §1 et §8 te décrivent) et installe-la dans tes
@@ -45,7 +45,7 @@ conditions pratiques de sa commande priment sur le cadrage, qui prime sur le pro
 
 **Ce que le CdP crée à l'amorçage, en mode A** : au dépôt des vivants, un README, la méthode du projet, le checkpoint,
 le registre, le plan (et son journal des versions), `chantiers.yaml`, et les scripts copiés du package
-(`archiver_chantiers.py`, `generer_tableau.py` pour plus tard, `outils_cdp/contexte.py`) ; au dépôt de code,
+(`archiver_chantiers.py`, `generer_tableau.py` pour plus tard) ; au dépôt de code,
 `.gitattributes`, `.gitignore`, le `CHANGELOG` et le prompt du dev. Rien d'autre sans un signe.
 
 ## 3 · Le cycle d'un lot
@@ -55,7 +55,9 @@ aucune porte n'est mesurable. Le premier lot de produit vient ensuite.
 
 1. **L'étude** : le CdP mesure l'état réel (jamais l'état supposé) et décide avec toi.
 2. **Le cadrage** : un seul document qui se suffit — ce que le lot fait, **ce qui ne bouge pas**, la liste exacte des
-   fichiers permis, des critères **en deltas contre la base**, les arrêts. Poussé seul sur la branche du lot.
+   fichiers permis, des critères **en deltas contre la base**, les arrêts. Poussé seul sur la branche du lot. **Un écran,
+   un module ou une fonction neufs ne se lancent qu'après ton concept validé** : ce que l'utilisateur y fait, ce qu'il y
+   voit, ce qui est hors du lot ; le détail créatif reste au CdP.
 3. **Le dev** : il construit, mesure, livre un commit puis un rapport. S'il bute sur un point ambigu, impossible ou
    contraire à l'état réel, **il s'arrête** (`ARRET_<n>.md`) au lieu de trancher. **Si le CdP ne peut pas lancer de
    sous-agent**, il te donne une ligne à coller au mot près dans une conversation neuve, avec au-dessus le modèle,
@@ -78,10 +80,14 @@ Le **checkpoint** dit l'état réel sous un plafond (méthode §6) ; chaque sess
 **témoin** (« session en activité : <huit derniers caractères de l'identifiant de session> »). **Seul, le témoin te
 protège d'une chose** : une seconde conversation ouverte par erreur sur le projet le voit, et n'écrit pas aux vivants.
 
-**La passation se mesure** (`modeles/contexte.py`) : chaque tour relit tout le contexte, et plus il est gros, plus il
-coûte et moins il est juste. Aux seuils de [`modeles/METHODE.md`](modeles/METHODE.md) §6, le CdP te prévient, cesse de
-lancer des lots, puis **passe la main** — jamais avec un dev en vol : §0 du checkpoint à jour, témoin rendu, push, et la
-**ligne fixe** à coller dans une conversation neuve. Rien ne voyage hors du dépôt.
+**La passation se mesure**, par deux relevés de la skill `explain-usage` (méthode §6, « La passation » ; `modeles/contexte.py`
+n'est qu'un repli) : chaque tour relit tout le contexte, et plus il est gros, plus il coûte et moins il est juste. Aux seuils de
+[`modeles/METHODE.md`](modeles/METHODE.md) §6, le CdP te prévient, cesse de lancer des lots, puis **te recommande la
+passation, justifiée par la mesure et ce qui reste de la file, et attend ton accord** : il ne passe jamais la main seul. Une
+fois ton accord donné — jamais avec un dev en vol — : §0 du checkpoint à jour, témoin rendu, push, et la **ligne fixe** à
+coller dans une conversation neuve. Rien ne voyage hors du dépôt. **Si sa conversation est compactée**, il te le dit en
+tête de réponse, puis se relit au dépôt avant tout autre geste. **Sa première réponse cite la ligne `Co-Authored-By` de son
+commit de témoin** : si elle ne nomme pas Opus, il s'arrête et te le dit, et tu changes le modèle de la conversation.
 
 **La ligne fixe**, en tête du checkpoint, sous « Opus · conversation neuve dans le projet » : « Tu es Opus-CdP-<Projet>.
 Reprends : rattache en accès push les dépôts <owner> <Projet>, <Projet>-App (un clone à la fois), fais git pull dans
@@ -113,6 +119,7 @@ Chacune s'ajoute sans rien migrer. Tant que le signe ne s'est pas produit, ne l'
 | **L'exécutant local** | tu pilotes un jeu ou une application sur ton PC et le pont de l'application Claude ne donne pas ta machine | [`modeles/EXECUTANT_LOCAL.md`](modeles/EXECUTANT_LOCAL.md) ; `modeles/METHODE.md` §1 |
 | **L'exécutant serveur et le déploiement** | tu administres un serveur de production et tu déposes le livrable à la main à chaque lot | `modeles/EXECUTANT_SERVEUR.md` ; `modeles/METHODE.md` §4 bis |
 | **Le tableau publié** | tu veux voir d'un coup d'œil ce qui est à faire, sans lire `chantiers.yaml` | `modeles/METHODE.md` §6 (« Le tableau des chantiers ») ; `modeles/generer_tableau.py` |
+| **Un audit ponctuel** | une relecture extérieure avant de décider un gel, ou après un incident | [`modeles/AUDIT.md`](modeles/AUDIT.md) |
 | **La fiche produit** | un même produit a plusieurs CdP de modules, et le commun (rituel, banc, pièges) se répète dans chaque checkpoint | `modeles/METHODE.md` §1 bis |
 
 *Ce document suffit pour amorcer un projet en mode A, avec [`2_PROMPT_AMORCAGE_CDP.md`](2_PROMPT_AMORCAGE_CDP.md) §A.*

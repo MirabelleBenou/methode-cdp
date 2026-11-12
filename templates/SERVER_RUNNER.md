@@ -1,5 +1,5 @@
-# The server runner — a deterministic program on the production server, driven by an orders repository · v3
-### 28 October 2026 · v2 on 30 October: the orders repository, file-exchange bridge · v3 on 31 October: the orders repository cloned only after acceptance · proven on a real project (a web application under Docker Compose and two self-contained HTML pages)
+# The server runner — a deterministic program on the production server, driven by an orders repository · v4
+### 28 October 2026 · v2 on 30 October: the orders repository, file-exchange bridge · v3 on 31 October: the orders repository cloned only after acceptance · v4: the go in one line, the order laid through a disposable clone, the wait through a common script · proven on a real project (a web application under Docker Compose and two self-contained HTML pages)
 
 *For a project whose deliverable runs **on a server the owner administers**. The PL deploys there themselves, on the
 owner's “go”, without anyone dropping a file or running a command. The rest of the method does not change: the PL
@@ -50,7 +50,7 @@ rights reads the secrets and the database, on a machine that goes out freely, an
 PL (cloud)                       GitHub                           server
 ──────────                       ──────                           ──────
 acceptance with no gap
-owner: “go deployment v1.2.3”
+owner: “go deployment v1.2.3 <commit>”
 pushes ordres/<id>.json  ──────► orders repository (private)
                                         ▲     │  every minute (systemd timer, outbound SSH)
                                         │     ▼
@@ -65,19 +65,37 @@ reads the report, tells the owner
 merge into main
 ```
 
-1. **An application that has users**: after an acceptance with no gap, the PL asks the owner for **a “go” that names the
-   action** — “go deployment v1.2.3”, not “go” or “ok” — and quotes it word for word in the order's `go` field
-   (lesson ④).
-2. **They push `ordres/<id>.json`** to the orders repository. The identifier is `YYYY-MM-DD-NN`: **the next one in the
-   repository, read after `git pull` and taken by the push** — push refused → `git pull`, next number, like a decision
-   number. **An order is never written onto a file that exists**: the write refuses to overwrite (`set -o noclobber`
-   before `cat >`, or an `[ -e ordres/<id>.json ]` test that stops everything) and, before the push,
-   `git diff --cached --name-status` shows only **one line `A ordres/<id>.json`** — an `M` stops everything. A lesson learned the hard way:
-   an identifier taken from a list read before the `git pull` overwrote, by `cat >`, the already-played order of
-   another session; the push refused nothing (a modification, not an addition). An order is never rewritten: to
-   correct, a new order.
-3. **They read `resultats/<id>.md`**: one to two minutes normally. **Bounded wait** (a re-read every 20 to 30 s, a few
-   minutes at most), **never an endless loop**; past the delay, they tell the owner and run `etat`.
+1. **An application that has users**: after an acceptance with no gap, the PL asks the owner for **a “go”** in one
+   complete line, in a code block, from the very reply that says the batch ready (method §4a, step 1): the action, the
+   target (version or component) and the commit, with no order identifier — “go deployment v1.2.3 <commit>” (with the
+   board published, “, and publish the board at closing” at the end of the line); not “go” or “ok”. They quote it word
+   for word in the order's `go` field (lesson ④). **A go covers one order only**; the session's tooling refuses the write
+   it has not seen asked for, and that refusal is not worked around: the order waits for a line from the owner.
+2. **They lay `ordres/<id>.json`** in the orders repository. The identifier is `YYYY-MM-DD-NN`: **the next one in the
+   repository, read just before the write** (`gh api repos/<owner>/<Project>-Orders/contents/ordres --jq '.[].name'`) and
+   **taken by the write**: push refused or file already there → read again, next number, **with no new go**; the PL
+   gives it to the owner with the report. **They write through a disposable clone, never through the API** (the sessions'
+   proxy refuses any write through the API): the order is written to a local file outside any repository, then **one
+   single command** lays it and erases the clone on the way out, even on an error:
+   ```
+   d=$(mktemp -d /tmp/ordre.XXXXXX) && trap 'rm -rf "$d"' EXIT \
+    && git clone -q --depth 1 --filter=blob:none --sparse https://github.com/<owner>/<Project>-Orders "$d/c" \
+    && git -C "$d/c" sparse-checkout set ordres \
+    && [ ! -e "$d/c/ordres/<id>.json" ] && cp <local order> "$d/c/ordres/<id>.json" \
+    && git -C "$d/c" add ordres/<id>.json \
+    && [ "$(git -C "$d/c" diff --cached --name-status)" = "$(printf 'A\tordres/<id>.json')" ] \
+    && git -C "$d/c" commit -q -F <local message> && git -C "$d/c" push -q origin HEAD:main
+   ```
+   **An order is never written onto a file that exists** (the `[ ! -e … ]` test) and shows, before the push, only **one
+   line `A ordres/<id>.json`** — an `M` stops everything. A lesson learned the hard way: an identifier taken from a list
+   read before the `git pull` overwrote, by `cat >`, the already-played order of another session; the push refused
+   nothing (a modification, not an addition). An order is never rewritten: to correct, a new order.
+3. **They read `resultats/<id>.md`** through **the package's bounded wait**, never through a hand-written loop:
+   `sh <Folder>/outils_cdp/attendre_compte_rendu.sh <id> [delay]` (`modeles/executant-serveur/attendre_compte_rendu.sh`,
+   copied with its two values replaced) re-reads the report through the API every 15 s, stops at a final status or at
+   240 s, prints it, and **its exit code says the status**: 0 succeeded, 1 refused, failed or interrupted, 2 no report at
+   the delay (run `etat`, then tell the owner), 3 still “running” (wait again). A lesson learned the hard way: a home-made
+   loop ended on a wrong test, and the tool displayed “Exit code 1” on a successful order.
 4. **They tell the owner** the version served, the health, the backup taken and the counts before and after. The owner
    validates on screen; **then** the merge into `main`, as without a server runner. A failed report: the PL says so,
    with the backup's name; the database is restored only on the owner's decision, **by the manual procedure**.
@@ -98,8 +116,8 @@ merge into main
    Data **published elsewhere** (a release, a known public repository, an authorized host): `telecharger` as for any file,
    without going through the bridge. *On the why and the options ruled out: [`GUIDE.md`](../GUIDE.md) §2c.*
 
-**The PL who deploys attaches the orders repository with write access**; when its clone is made follows method §4a
-([`CLAUDE_DEPENDENCIES.md`](../CLAUDE_DEPENDENCIES.md) says why). **The dev neither reads nor writes it**: it is not in their command, and the dev prompt
+**The PL who deploys attaches the orders repository with write access, without cloning it durably** (method §4a;
+[`CLAUDE_DEPENDENCIES.md`](../CLAUDE_DEPENDENCIES.md) says why). **The dev neither reads nor writes it**: it is not in their command, and the dev prompt
 forbids it. **A push from a shallow clone that has not run `git fetch` sends the whole tree, which the proxy refuses for
 its size (413): `git fetch origin main` before `git push`.**
 
@@ -470,7 +488,7 @@ the fallback.
   validation by the owner; the PL writes it, and it is the method's rule — not the code — that enforces it (**known
   limit**);
 - **the orders repository against a sub-agent** — **known limit**: a sub-agent inherits the session's attachments;
-  deleting the orders-repository clone before the dev is only a barrier of practice, not an access control;
+  leaving no durable clone of the orders repository is only a barrier of practice, not an access control;
 - **an authorized external source** whose content changes: the sha256 only protects if it is given in the order;
 - **disk or server failure**: the full server backup remains the last net;
 - **filling up** `entree/` through the transfer key: the space thresholds refuse the following writes, they do not
@@ -485,8 +503,8 @@ the fallback.
    the application ships in its archive, and blocked the adoption of the served commit.
 3. **The dry run checks that the operator's graphical tool sees what is prepared for them**: a web file manager did not
    follow a symbolic link set up for it.
-4. **The session's tooling can block the push of a production order on an ambiguous “go”**: ask for a go that names the
-   action, and quote it in the order.
+4. **The session's tooling can block the push of a production order on an ambiguous “go”**: ask, the first time, for a go in
+   one line that names the action, the target and the commit, and quote it in the order.
 5. **A read-only probe before any script that modifies the system** (inventory, disk probe), and the script is tried on
    a simulated machine, rollback included.
 6. **Data produced in a session arrives through the orders repository, not through one more repository.** A private data

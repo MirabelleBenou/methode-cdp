@@ -1,5 +1,5 @@
-# PL METHOD PACKAGE · v22
-### 1 November 2026 · to start a new project under the PL method
+# PL METHOD PACKAGE · v23
+### 12 November 2026 · to start a new project under the PL method
 
 *This package reproduces a way of working proven batch after batch: a **project lead** (PL, Opus) who decides
 with you, writes the briefs, launches the dev and accepts; a **dev** who builds one batch at a time;
@@ -9,8 +9,9 @@ with you, writes the briefs, launches the dev and accepts; a **dev** who builds 
 end the table of extensions (what you install only the day the sign you have lived through occurs). The rest of this
 guide adds to the core, it does not come before it. **The terms** of the method are in **[`GLOSSARY.md`](GLOSSARY.md)**; **what the
 method assumes of the Claude product**, and the fallback when a function changes, in **[`CLAUDE_DEPENDENCIES.md`](CLAUDE_DEPENDENCIES.md)**. **The
-method has been proven on three projects, one of them complex** (several PLs in parallel on several products, a
-production server).
+method has been proven on three projects**, described here in one line each: a web application for a group of players, with
+tool suites, several PLs in parallel, a server and its deployer; a gamebook-reading assistant, a single PL; a personal
+assistant, a single PL, in mode A.
 
 **The owner**, in the templates and the skill, is you: the person who decides and validates. What is between `<…>` or
 `⟨…⟩` is to be filled in — the PL does it at bootstrap, except for the skill, which you customize yourself (§1 and §8).
@@ -37,19 +38,20 @@ production server).
 | [`templates/DECISION_LOG.md`](templates/DECISION_LOG.md) | the decisions, numbered D1, D2… | living-docs repository |
 | [`templates/PLAN.md`](templates/PLAN.md) | the roadmap, and the version log: the only source of a batch's facts | living-docs repository |
 | `templates/workstreams.yaml` | the single source of the workstreams | living-docs repository |
-| `templates/context.py` | measures the context of the PL session, to decide the handover (thresholds: method §6) | `pl_tools/` in the living-docs repository |
+| `templates/context.py` | **as a fallback**: measures the context of a session that has a local log; the context is measured by two readings of the `explain-usage` skill (method §6) | `pl_tools/` in the living-docs repository |
 | `templates/make_board.py` | **“published board” extension** — the page `workstreams.html` and its data file `workstreams.json` | living-docs repository |
 | `templates/check_living_docs.py` | read-only check of the living docs — twelve checks, described in its docstring | living-docs repository |
 | `templates/archive_workstreams.py` | moves the accepted workstreams out to the month's archive (delay: method §6); `search`, `normalize` | living-docs repository |
 | `templates/domains.yaml` | **modes B and C** — the domain table that check 9 reads | `Method/domains.yaml` in the living-docs repository |
 | [`templates/ARBITER.md`](templates/ARBITER.md), `templates/arbiter.py`, `templates/living-docs-repo/arbiter.yml` | **optional, mode C** — the living-docs arbiter, a daily GitHub Action | `Method/` and `.github/workflows/` in the living-docs repository |
+| [`templates/AUDIT.md`](templates/AUDIT.md) | **optional, every mode** — the auditor's brief: a look from outside the PL, on request (a fresh session or sub-agent, read-only) | `Method/AUDIT.md` in the living-docs repository |
 | [`templates/CONTROLLER.md`](templates/CONTROLLER.md) | **optional, mode C** — the controller, a weekly session that judges the form of the documents | `Method/CONTROLLER.md` in the living-docs repository |
 | [`templates/LOCAL_RUNNER.md`](templates/LOCAL_RUNNER.md) | **the fallback** — the local runner on the PC, when the bridge does not give your machine | used by the PL and the runner |
 | [`templates/SERVER_RUNNER.md`](templates/SERVER_RUNNER.md) | **optional** — the server runner and the orders repository (§2c). **No production server: skip it** | used by the PL, and by you at installation |
-| `templates/server-runner/` | **optional** — its reference implementation (Python, systemd, installer, tests), in French | the project's code repository, then the server |
+| `templates/server-runner/` | **optional** — its reference implementation (Python, systemd, installer, tests), in French; `attendre_compte_rendu.sh`, the bounded wait for the report, is the PL's tool (it does not run on the server) | the project's code repository, then the server; the script, `pl_tools/` in the living-docs repository |
 | `templates/living-docs-repo/` | [`README.md`](templates/living-docs-repo/README.md) of the living-docs repository | living-docs repository |
 | `templates/code-repo/` | `.gitattributes`, `.gitignore`, [`CHANGELOG.md`](templates/code-repo/CHANGELOG.md) of the code repository | code repository |
-| [`skill/SKILL.md`](skill/SKILL.md) | the personal skill `methode-cdp`, **to customize (§1 and §8) then install** — **v21**: what a session knows before reading the project's method | your claude.ai skills |
+| [`skill/SKILL.md`](skill/SKILL.md) | the personal skill `methode-cdp`, **to customize (§1 and §8) then install** — **v22**: what a session knows before reading the project's method | your claude.ai skills |
 | `fr/` | the same package in French | the same places as its English counterpart |
 
 **The tooling**: the scripts use only Python's standard library and are tested in CI. Three tests guard the documents:
@@ -165,7 +167,7 @@ In A, none of these channels is needed; in B, the `for:` workstreams and the dec
 own: [`templates/ARBITER.md`](templates/ARBITER.md) §0 and [`templates/CONTROLLER.md`](templates/CONTROLLER.md).*
 
 - **The arbiter measures, every day**: a GitHub Action, with no session, that runs the checker, files one `for:`
-  workstream per new gap, archives and keeps its log; it fails when it has filed, and GitHub's e-mail warns you. **Its
+  workstream per new gap, archives and keeps its log; it fails only if it is down, and GitHub's e-mail then warns you; its findings go to the PLs, and the controller reports on them to you each week. **Its
   sign**: the first duplicated decision number, or the first forgotten session that keeps a baton.
 - **The controller judges, every Monday**: a fresh Opus session, by scheduled task (automatic approval), that returns
   proved findings on the form of the documents (their ceiling: method §6). **Its sign**: the first document that swells or
@@ -190,7 +192,7 @@ extra repository or key; never the history of a public code repository.
 | **produced on your PC** | `rsync` into the server's `entree/`, then a `fichiers` order | in service |
 | **published elsewhere** | a `fichiers` order: `telecharger` | in service |
 
-The dev never reads or writes that repository; the PL keeps a clone of it only while deploying (`templates/METHOD.md` §4a).
+The dev never reads or writes that repository; the PL keeps no clone of it: it reads it through GitHub's API and writes to it through a disposable clone (`templates/METHOD.md` §4a).
 
 ---
 
@@ -307,19 +309,20 @@ to the project's method, which carries the mode's rules.
 
 ## 4 · What goes where
 
-*The “mirror” column holds only with the extension of the mirror in the project ([`CORE.md`](CORE.md) §6).*
+*The “mirror” column holds only with the extension of the mirror in the project ([`CORE.md`](CORE.md) §6), **reduced to the product sheet and the checkpoints**: everything else is read in the repository.*
 
 | item | reference location | mirror in the project? | who writes | when |
 |---|---|---|---|---|
-| Project method | living-docs repository `Method/` | yes | PL | at a version, after a batch that caught it out |
-| Dev prompt | root of the code repository — **`<Project>-Batches` repository if the code is public** | yes | PL | at a version |
+| Project method | living-docs repository `Method/` | no (read in the repository) | PL | at a version, after a batch that caught it out |
+| Dev prompt | root of the code repository — **`<Project>-Batches` repository if the code is public** | no | PL | at a version |
 | Checkpoint (under its cap, method §6; the history in the domain's archive) | living-docs repository | yes | PL | its §0 at every closed batch; completed at the handover |
-| Decision log (cap of an entry and cut: method §6) | living-docs repository | yes | PL | at every closed batch |
-| Plan + version log (the facts of each batch, written once) | living-docs repository | yes | PL | at every closed batch |
-| `workstreams.yaml` ⟨and, with the published board, `workstreams.html` and `workstreams.json`⟩ | living-docs repository | yes ⟨, and the page with its data file as an artifact⟩ | PL | at every write of the yaml; artifact at close only |
-| Domain table `Method/domains.yaml` | living-docs repository | yes | coordinator | a domain opened or closed, a queue section renamed |
-| `<Folder>/Archives/WORKSTREAMS_<YYYY-MM>.yaml` | living-docs repository | yes | the archiving (`archive_workstreams.py`) | at every arbiter run, otherwise at the PL's close-out |
+| Decision log (cap of an entry and cut: method §6) | living-docs repository | no | PL | at every closed batch |
+| Plan + version log (the facts of each batch, written once) | living-docs repository | no | PL | at every closed batch |
+| `workstreams.yaml` ⟨and, with the published board, `workstreams.html` and `workstreams.json`⟩ | living-docs repository | no ⟨; the page with its data file as an artifact⟩ | PL | at every write of the yaml; artifact at close only |
+| Domain table `Method/domains.yaml` | living-docs repository | no | coordinator | a domain opened or closed, a queue section renamed |
+| `<Folder>/Archives/WORKSTREAMS_<YYYY-MM>.yaml` | living-docs repository | no | the archiving (`archive_workstreams.py`) | at every arbiter run, otherwise at the PL's close-out |
 | Acceptance expected results | living-docs repository `expected/<version>/` | no | PL | at the brief |
+| Design docs (a screen brief names them) | living-docs repository `<Folder>/Design/` | no | PL | in the batch that changes an interface rule |
 | The PL's throwaway scripts | living-docs repository `pl_tools/` | no | PL | as needed |
 | Code, test bench, `CHANGELOG` | code repository | no | dev | within a batch |
 | Brief, addenda, stops, report, mock-up | code repository `batches/<version>/` — **`<Project>-Batches` repository if the code is public** | **no** | PL (brief, addenda), dev (stops, report, `MOCKUP_<n>.md`, one line per image with its fingerprint) | during the batch |
@@ -328,8 +331,7 @@ to the project's method, which carries the mode's rules.
 | Data produced in a session, to be served (a package, tiles) — with a server runner | orders repository, `transfers/<domain>/<edition>/` (§2c) | no | the PL who produces it, **never the dev** | at the edition; removed from the tree once the report has succeeded |
 | Images (tiles, visuals) | **in the conversation** | never | you | importing them into the project corrupts them silently |
 
-**The claude.ai project holds only** the references written once ⟨and, with the extension, the mirrors of the living
-docs⟩, sorted into folders by theme (`Method/`, `<SubProject>/`, `Archives/`…).
+**The claude.ai project holds only** the references written once ⟨and, with the extension, the product sheet and the checkpoints as a mirror⟩, sorted into folders by theme (`Method/`, `<SubProject>/`, `Archives/`…).
 
 ---
 
@@ -377,7 +379,7 @@ the first product batch.*
   of that project carries it over here — templates, `3_GITHUB.md`, skill — in a commit “Package vN: …”, tells you, and
   offers you the updated skill. A lesson specific to the project stays in its method.
 - **A project already bootstrapped does not realign by itself**: its method prevails; its PL takes up a change of the
-  package at its next method version, if relevant. **Before reinstalling the v21 skill on a project bootstrapped
+  package at its next method version, if relevant. **Before reinstalling the v22 skill on a project bootstrapped
   earlier**, its PL checks that the project's method carries what the v17 skill alone used to say and completes it
   from `templates/METHOD.md` otherwise: for any project, the handover (measurement, thresholds, fixed line), the
   living docs' ceilings and the checkpoint's §0 at each closed batch; with several PLs, also the baton, the queue and
@@ -389,7 +391,7 @@ the first product batch.*
   parity (`templates/tests/test_links.py`, `templates/tests/test_parity.py`, and their French counterparts) pass on
   this public copy as on the source.
 - **The templates and the skill stay generic**: no project name, no decision number from a project.
-- **The package is frozen** (v22, 1 November 2026): more than twenty versions in ten days, and the latest reviews find little more than defects of the previous pass — what is left to learn comes from measurements, not from a re-read. **No new version before two to three weeks of real batches, except to fix a proven defect.** The measurements expected: the `Context:` line of the close-outs (the handover thresholds); the controller's cost; the false alarms of the arbiter and of P12; the share of the method a PL uses.
+- **The package is frozen** (v23, 12 November 2026), for two weeks: **no new version, except to fix a proven defect.** v23 thawed the package on measurements from real batches; what is left to learn comes from other measurements, not from a re-read: the `Context:` line of the close-outs (the two readings, the handovers on agreement); the controller's cost; the false alarms of the arbiter (the sessions' model included) and of P12; the share of the method a PL uses.
 
 **History**: v1, 23 October 2026. v2, 26 October 2026 — the workstreams board regenerated at every
 write; a private `-Batches` repository when the code is public; the local runner (Claude Code on the PC,
@@ -439,8 +441,7 @@ their pointer); a glossary (`GLOSSARY.md`); the dependencies on the Claude produ
 survey (`CLAUDE_DEPENDENCIES.md`); the coordination is no longer judged by its silence (`templates/ARBITER.md` v5); the
 handover: context thresholds to warn then hand over, the saturation signs noted; the published board, a
 fixed page and its data file (`workstreams.html`, `workstreams.json`), what the PL reads before republishing; two versioning
-regimes, deployed per batch or released (`templates/code-repo/CHANGELOG.md`, “Unreleased” section); the method, proven on
-three projects, one of them complex; skill v17.
+regimes, deployed per batch or released (`templates/code-repo/CHANGELOG.md`, “Unreleased” section); the method, described by the projects that proved it (one line each, at the head of this guide); skill v17.
 v19, 31 October 2026 — the corrections from the independent review of package v18: the number of a fix (the rule of
 the method, now §2 step 6), the “released” regime through to the end (`batch/<batch name>`), the complete
 precedence, no handover with a dev in flight, §0 of the checkpoint refreshed at each closed batch, thresholds with a single
@@ -461,3 +462,4 @@ handover thresholds are counted above the fixed load measured at the first turn,
 the skill stays v19.
 v21, 1 November 2026 — the follow-ups to the external review of package v20: “owner” now means only you, the person who decides; the file's holder is “holder”; no more “§n bis” cross-reference in the English, and a test that guards it; the secrets protection stated for what it covers (public repositories; for a private one, a paid organization, and nothing for a personal account) and a diff scan at gate P12 of the bench, which works in step 1's shallow clone and applies to every batch; a fix's number obtained on the dev side (the fix starts from the handed-over batch's branch, and the dev prompt fetches that base); the expected results, which the dev does not read: a rule of its prompt and not a wall; §1a of the method made an extension, the version rule moved to §2 and the baton to §6; the controller's cost measured in its log; what the fixed load is; three more figures in the table of §6 (a baton's silence, the controller's findings, the reading of the decision log); the public-copy builder, which refuses a `README.md` left at another package or skill version; the right to push under `.github/workflows/` in the dependency survey; the workflows on Node 24 (`checkout@v7`, `setup-python@v7`); a green commit at every push; the arbiter dates a late checkpoint by the workstream's move to acceptance; the skill moves to v21.
 v22, 1 November 2026 — the complete secrets scan: gate P12 also reads unquoted values (`POSTGRES_PASSWORD: …`) and every commit of the clone, besides the net diff (a secret added then removed counts); the green commit reconciled with the push at every step (an intermediate push not yet green carries `[skip ci]`, the delivery commit never); the references to several PLs in the workstreams template marked `⟨several PLs⟩`; the package frozen; the skill stays v21.
+v23, 12 November 2026 — the thaw, on measurements from real batches: the handover on the owner's agreement (the PL recommends it, justified by the measure and what is left of the queue, and never does it alone); the context measured by two readings of the `explain-usage` skill, `context.py` as a fallback; the compaction said at the top of the reply then re-read from the repository; the plan re-read at the handover and at the close-out of a batch that changes the product; the one-off audit (`templates/AUDIT.md`); the model verified at the baton and checked by the arbiter, which now fails only if it is down (the controller reports on it each week); each party signs with its own lines, and a commit carries only its own paths; an order's go in one complete line, the order laid through a disposable clone, the wait for the report through a common script (`templates/server-runner/attendre_compte_rendu.sh`); the board published by a sub-agent with a closed brief, on a phrase from the owner; the concept validated before a new screen, module or function; the design docs in the repository, the mirror reduced; the protection of a private repository's `main`, which GitHub Pro makes possible; the three projects described in one line each; the skill moves to v22. The two-week freeze that follows is only broken for a proven defect. Reservations: no test runs the P12 block (unchanged since v22); a “mode A already pared down” method template is outside this batch, to be measured during the freeze.

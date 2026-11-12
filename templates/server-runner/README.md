@@ -29,6 +29,13 @@ Voir [`docs/INSTALLATION.md`](docs/INSTALLATION.md) : déposer l'archive sur le 
 les deux clés publiques en clés de déploiement GitHub. L'installateur ne touche ni au pare-feu, ni à SSH, ni au dossier
 Compose, ni à Docker.
 
+## L'attente du compte rendu, côté CdP
+
+`attendre_compte_rendu.sh` n'est pas lancé sur le serveur : c'est l'outil du CdP, qui le copie dans `<Dossier>/outils_cdp/`
+après avoir remplacé en tête le propriétaire et le nom du dépôt d'ordres. Il lit `resultats/<id>.md` par l'API de GitHub
+jusqu'à un statut final ou au délai, et **son code de sortie dit le statut** (0 réussi, 1 refusé, échec ou interrompu,
+2 aucun compte rendu, 3 encore en cours) : méthode §4 bis, guide de l'exécutant serveur §3. Ses tests sont dans `tests/`.
+
 ## Ordres et comptes rendus
 
 Voir [`docs/ORDRES.md`](docs/ORDRES.md) : le format de chaque action, un exemple de chacune, le format des comptes rendus.

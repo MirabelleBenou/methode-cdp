@@ -1,5 +1,5 @@
-# PACKAGE MÉTHODE CdP · v22
-### 1er novembre 2026 · pour démarrer un nouveau projet sous la méthode CdP
+# PACKAGE MÉTHODE CdP · v23
+### 12 novembre 2026 · pour démarrer un nouveau projet sous la méthode CdP
 
 *Ce package reproduit une façon de travailler éprouvée lot après lot : un **chef de projet** (CdP, Opus) qui décide
 avec toi, cadre, lance le dev et réceptionne ; un **dev** qui construit un lot à la fois ; **toi**,
@@ -9,8 +9,9 @@ qui décides et valides à l'écran. Tout circule par GitHub ; tu ne téléverse
 dernier la table des extensions (ce que tu n'installes que le jour où le signe vécu se produit). Le reste de ce guide
 s'ajoute au noyau, il ne le précède pas. **Les termes** de la méthode sont au **[`GLOSSAIRE.md`](GLOSSAIRE.md)** ; **ce que la méthode
 suppose du produit Claude**, et le repli quand une fonction change, à **[`DEPENDANCES_CLAUDE.md`](DEPENDANCES_CLAUDE.md)**. **La méthode a été
-éprouvée sur trois projets, dont un complexe** (plusieurs CdP en parallèle sur plusieurs produits, un serveur de
-production).
+éprouvée sur trois projets**, décrits ici en une ligne chacun : une application web pour un groupe de joueurs, avec des
+suites d'outils, plusieurs CdP en parallèle, un serveur et son déployeur ; un assistant de lecture de livres-jeux, un seul
+CdP ; un assistant personnel, un seul CdP, en mode A.
 
 **Le porteur**, dans les modèles et la skill, c'est toi : la personne qui décide et valide. Ce qui est entre `<…>` ou
 `⟨…⟩` est à remplir — le CdP le fait à l'amorçage, sauf la skill, que tu personnalises toi-même (§1 et §8).
@@ -37,19 +38,20 @@ production).
 | [`modeles/REGISTRE_ARBITRAGES.md`](modeles/REGISTRE_ARBITRAGES.md) | les décisions, numérotées R1, R2… | dépôt des vivants |
 | [`modeles/PLAN.md`](modeles/PLAN.md) | la feuille de route, et le journal des versions : la seule source du fait d'un lot | dépôt des vivants |
 | `modeles/chantiers.yaml` | la source unique des chantiers | dépôt des vivants |
-| `modeles/contexte.py` | mesure le contexte de la session du CdP, pour décider la passation (seuils : méthode §6) | `outils_cdp/` du dépôt des vivants |
+| `modeles/contexte.py` | **en repli** : mesure le contexte d'une session qui a un journal local ; le contexte se mesure par deux relevés de la skill `explain-usage` (méthode §6) | `outils_cdp/` du dépôt des vivants |
 | `modeles/generer_tableau.py` | **extension « tableau publié »** — la page `chantiers.html` et son fichier de données `chantiers.json` | dépôt des vivants |
 | `modeles/verifier_vivants.py` | contrôle les vivants en lecture seule — douze contrôles, décrits dans sa docstring | dépôt des vivants |
 | `modeles/archiver_chantiers.py` | sort les chantiers en recette vers l'archive du mois (délai : méthode §6) ; `chercher`, `normaliser` | dépôt des vivants |
 | `modeles/domaines.yaml` | **modes B et C** — la table des domaines que lit le contrôle 9 | `Methode/domaines.yaml` du dépôt des vivants |
 | [`modeles/ARBITRE.md`](modeles/ARBITRE.md), `modeles/arbitre.py`, `modeles/depot-vivants/arbitre.yml` | **facultatif, mode C** — l'arbitre des vivants, une action GitHub quotidienne | `Methode/` et `.github/workflows/` du dépôt des vivants |
+| [`modeles/AUDIT.md`](modeles/AUDIT.md) | **facultatif, tous les modes** — le brief de l'auditeur : un regard extérieur au CdP, à la demande (une session ou un sous-agent neuf, en lecture seule) | `Methode/AUDIT.md` du dépôt des vivants |
 | [`modeles/CONTROLEUR.md`](modeles/CONTROLEUR.md) | **facultatif, mode C** — le contrôleur, une session hebdomadaire qui juge la forme des documents | `Methode/CONTROLEUR.md` du dépôt des vivants |
 | [`modeles/EXECUTANT_LOCAL.md`](modeles/EXECUTANT_LOCAL.md) | **le repli** — l'exécutant local sur le PC, quand le pont ne donne pas ta machine | sert au CdP et à l'exécutant |
 | [`modeles/EXECUTANT_SERVEUR.md`](modeles/EXECUTANT_SERVEUR.md) | **facultatif** — l'exécutant serveur et le dépôt d'ordres (§2 quater). **Pas de serveur de production : saute-le** | sert au CdP et à toi, à l'installation |
-| `../templates/server-runner/` (à la racine du dépôt public, non traduit) | **facultatif** — son implémentation de référence (Python, systemd, installateur, tests), en français | dépôt de code du projet, puis le serveur |
+| `../templates/server-runner/` (à la racine du dépôt public, non traduit) | **facultatif** — son implémentation de référence (Python, systemd, installateur, tests), en français ; `attendre_compte_rendu.sh`, l'attente bornée du compte rendu, est l'outil du CdP (il ne tourne pas sur le serveur) | dépôt de code du projet, puis le serveur ; le script, `outils_cdp/` du dépôt des vivants |
 | `modeles/depot-vivants/` | [`README.md`](modeles/depot-vivants/README.md) du dépôt des vivants | dépôt des vivants |
 | `modeles/depot-app/` | `.gitattributes`, `.gitignore`, [`CHANGELOG.md`](modeles/depot-app/CHANGELOG.md) du dépôt de code | dépôt de code |
-| [`skill/SKILL.md`](skill/SKILL.md) | la skill personnelle `methode-cdp`, **à personnaliser (§1 et §8) puis installer** — **v21** : ce qu'une session sait avant de lire la méthode du projet | tes skills claude.ai |
+| [`skill/SKILL.md`](skill/SKILL.md) | la skill personnelle `methode-cdp`, **à personnaliser (§1 et §8) puis installer** — **v22** : ce qu'une session sait avant de lire la méthode du projet | tes skills claude.ai |
 
 **L'outillage** : les scripts n'emploient que la bibliothèque standard de Python et sont testés en CI. Trois tests gardent
 les documents : `modeles/tests/test_liens.py` (chaque lien relatif mène à un fichier qui existe),
@@ -165,8 +167,8 @@ En A, aucun de ces canaux n'est nécessaire ; en B, les chantiers `pour:` et le 
 combien, comment » : [`modeles/ARBITRE.md`](modeles/ARBITRE.md) §0 et [`modeles/CONTROLEUR.md`](modeles/CONTROLEUR.md).*
 
 - **L'arbitre mesure, chaque jour** : une action GitHub, sans session, qui lance le vérificateur, dépose un chantier
-  `pour:` par écart nouveau, archive et tient son journal ; elle échoue quand elle a déposé, et l'e-mail de GitHub te
-  prévient. **Son signe** : le premier numéro de décision en double, ou la première session oubliée qui garde un témoin.
+  `pour:` par écart nouveau, archive et tient son journal ; elle n'échoue que si elle est en panne, et l'e-mail de GitHub te
+  prévient alors ; ses constats vont aux CdP, et le contrôleur t'en fait le point chaque semaine. **Son signe** : le premier numéro de décision en double, ou la première session oubliée qui garde un témoin.
 - **Le contrôleur juge, chaque lundi** : une session Opus neuve, par tâche planifiée (approbation automatique), qui rend
   des constats prouvés sur la forme des documents (leur plafond : méthode §6). **Son signe** : le premier document qui enfle ou se
   contredit sans que personne le dise. **Son coût** : une session Opus par semaine, charge fixe comprise ; la mesure de ses
@@ -191,7 +193,7 @@ aucun dépôt ni clé de plus ; jamais l'historique d'un dépôt de code public.
 | **produite sur ton PC** | `rsync` vers `entree/` du serveur, puis un ordre `fichiers` | en service |
 | **publiée ailleurs** | un ordre `fichiers` : `telecharger` | en service |
 
-Le dev ne lit ni n'écrit jamais ce dépôt ; le CdP n'en garde un clone que le temps de déployer (`modeles/METHODE.md` §4 bis).
+Le dev ne lit ni n'écrit jamais ce dépôt ; le CdP ne le garde pas en clone : il y lit par l'API de GitHub et y écrit par un clone jetable (`modeles/METHODE.md` §4 bis).
 
 ---
 
@@ -308,19 +310,20 @@ dernier CdP, l'arbitre s'arrête (ou continue, s'il rend encore service), tu rep
 
 ## 4 · Ce qui va où
 
-*La colonne « miroir » ne vaut qu'avec l'extension du miroir au projet ([`NOYAU.md`](NOYAU.md) §6).*
+*La colonne « miroir » ne vaut qu'avec l'extension du miroir au projet ([`NOYAU.md`](NOYAU.md) §6), **réduit à la fiche produit et aux checkpoints** : tout le reste se lit au dépôt.*
 
 | élément | lieu de référence | miroir au projet ? | qui écrit | quand |
 |---|---|---|---|---|
-| Méthode du projet | dépôt des vivants `Methode/` | oui | CdP | à une version, après un lot qui l'a prise en défaut |
-| Prompt du dev | racine du dépôt de code — **dépôt `<Projet>-Lots` si le code est public** | oui | CdP | à une version |
+| Méthode du projet | dépôt des vivants `Methode/` | non (se lit au dépôt) | CdP | à une version, après un lot qui l'a prise en défaut |
+| Prompt du dev | racine du dépôt de code — **dépôt `<Projet>-Lots` si le code est public** | non | CdP | à une version |
 | Checkpoint (sous son plafond, méthode §6 ; l'historique en archive du domaine) | dépôt des vivants | oui | CdP | son §0 à chaque lot clos ; complété à la passation |
-| Registre des arbitrages (plafond d'une entrée et coupe : méthode §6) | dépôt des vivants | oui | CdP | à chaque lot clos |
-| Plan + journal des versions (le fait de chaque lot, écrit une fois) | dépôt des vivants | oui | CdP | à chaque lot clos |
-| `chantiers.yaml` ⟨et, avec le tableau publié, `chantiers.html` et `chantiers.json`⟩ | dépôt des vivants | oui ⟨, et la page avec son fichier de données en artefact⟩ | CdP | à chaque écriture du yaml ; artefact à la clôture seulement |
-| Table des domaines `Methode/domaines.yaml` | dépôt des vivants | oui | coordinateur | un domaine ouvert ou fermé, une section de file renommée |
-| `<Dossier>/Archives/CHANTIERS_<AAAA-MM>.yaml` | dépôt des vivants | oui | l'archivage (`archiver_chantiers.py`) | à chaque passage de l'arbitre, sinon à la clôture du CdP |
+| Registre des arbitrages (plafond d'une entrée et coupe : méthode §6) | dépôt des vivants | non | CdP | à chaque lot clos |
+| Plan + journal des versions (le fait de chaque lot, écrit une fois) | dépôt des vivants | non | CdP | à chaque lot clos |
+| `chantiers.yaml` ⟨et, avec le tableau publié, `chantiers.html` et `chantiers.json`⟩ | dépôt des vivants | non ⟨; la page avec son fichier de données, en artefact⟩ | CdP | à chaque écriture du yaml ; artefact à la clôture seulement |
+| Table des domaines `Methode/domaines.yaml` | dépôt des vivants | non | coordinateur | un domaine ouvert ou fermé, une section de file renommée |
+| `<Dossier>/Archives/CHANTIERS_<AAAA-MM>.yaml` | dépôt des vivants | non | l'archivage (`archiver_chantiers.py`) | à chaque passage de l'arbitre, sinon à la clôture du CdP |
 | Attendus de réception | dépôt des vivants `attendus/<version>/` | non | CdP | au cadrage |
+| Docs de design (un cadrage d'écran les nomme) | dépôt des vivants `<Dossier>/Design/` | non | CdP | dans le lot qui change une règle d'interface |
 | Scripts jetables du CdP | dépôt des vivants `outils_cdp/` | non | CdP | au besoin |
 | Code, banc, `CHANGELOG` | dépôt de code | non | dev | dans un lot |
 | Cadrage, addenda, arrêts, rapport, maquette | dépôt de code `lots/<version>/` — **dépôt `<Projet>-Lots` si le code est public** | **non** | CdP (cadrage, addenda), dev (arrêts, rapport, `MAQUETTE_<n>.md`, une ligne par image avec son empreinte) | pendant le lot |
@@ -329,7 +332,7 @@ dernier CdP, l'arbitre s'arrête (ou continue, s'il rend encore service), tu rep
 | Donnée produite en session, à servir (un paquet, des tuiles) — avec un exécutant serveur | dépôt d'ordres, `transferts/<domaine>/<édition>/` (§2 quater) | non | le CdP qui la produit, **jamais le dev** | à l'édition ; retirée de l'arbre au compte rendu réussi |
 | Images (tuiles, visuels) | **dans la discussion** | jamais | toi | l'import au projet les corrompt sans prévenir |
 
-**Le projet claude.ai ne porte que** les références écrites une fois ⟨et, avec l'extension, les miroirs des vivants⟩,
+**Le projet claude.ai ne porte que** les références écrites une fois ⟨et, avec l'extension, la fiche produit et les checkpoints en miroir⟩,
 rangés en dossiers par thème (`Methode/`, `<SousProjet>/`, `Archives/`…).
 
 ---
@@ -378,14 +381,14 @@ le premier lot de produit.*
   de ce projet la reporte ici — modèles, `3_GITHUB.md`, skill — dans un commit « Package vN : … », te le dit, et te
   propose la skill mise à jour. Une leçon propre au projet reste dans sa méthode.
 - **Un projet déjà amorcé ne se réaligne pas tout seul** : sa méthode prime ; son CdP reprend une évolution du package
-  à sa prochaine version de méthode, s'il y a lieu. **Avant de réinstaller la skill v21 sur un projet amorcé plus tôt**,
+  à sa prochaine version de méthode, s'il y a lieu. **Avant de réinstaller la skill v22 sur un projet amorcé plus tôt**,
   son CdP vérifie que la méthode du projet porte ce que la skill v17 disait seule et la complète depuis
   `modeles/METHODE.md` sinon : pour tout projet, la passation (mesure, seuils, ligne fixe), les plafonds des vivants et
   le §0 du checkpoint à chaque lot clos ; avec plusieurs CdP, en plus, le témoin, la file et la coordination.
 - Version du package dans l'en-tête de ce fichier ; l'historique dans git ; ni tag ni release nécessaires. **La skill
   prend la version du package qui la publie** : une version du package qui change la skill la republie sous son numéro.
 - **Les modèles et la skill restent génériques** : aucun nom de projet, aucun numéro d'arbitrage d'un projet.
-- **Le package est gelé** (v22, 1er novembre 2026) : plus de vingt versions en dix jours, et les dernières revues ne trouvent plus guère que des défauts de la passe précédente — ce qui reste à apprendre vient de mesures, pas d'une relecture. **Aucune version nouvelle avant deux à trois semaines de lots réels, sauf correctif d'un défaut prouvé.** Les mesures attendues : la ligne `Contexte :` des clôtures (les seuils de passation) ; le coût du contrôleur ; les fausses alertes de l'arbitre et de P12 ; la part de la méthode qu'un CdP utilise.
+- **Le package est gelé** (v23, 12 novembre 2026), deux semaines : **aucune version nouvelle, sauf correctif d'un défaut prouvé.** La v23 a dégelé le package sur des mesures de lots réels ; ce qui reste à apprendre vient d'autres mesures, pas d'une relecture : la ligne `Contexte :` des clôtures (les deux relevés, les passations sur accord) ; le coût du contrôleur ; les fausses alertes de l'arbitre (le modèle des sessions compris) et de P12 ; la part de la méthode qu'un CdP utilise.
 
 **Historique** : v1, le 23 octobre 2026. v2, le 26 octobre 2026 — le tableau des chantiers régénéré à chaque
 écriture ; un dépôt `-Lots` privé quand le code est public ; l'exécutant local (Claude Code sur le PC, piloté
@@ -438,7 +441,7 @@ relevé (`DEPENDANCES_CLAUDE.md`) ; la coordination n'est plus jugée à son sil
 des seuils de contexte pour avertir puis passer la main, les signes de saturation notés ; le tableau publié, une
 page fixe et son fichier de données (`chantiers.html`, `chantiers.json`), ce que le CdP lit avant de republier ; deux
 régimes de version, déployé à chaque lot ou publié par release (`modeles/depot-app/CHANGELOG.md`, section « Unreleased ») ;
-la méthode, éprouvée sur trois projets dont un complexe ; skill v17.
+la méthode, décrite par les projets qui l'ont éprouvée (une ligne chacun, en tête de ce guide) ; skill v17.
 v19, le 31 octobre 2026 — les corrections de la revue indépendante du package v18 : le numéro d'un correctif (la règle de
 la méthode, aujourd'hui §2 étape 6), le régime « publié par release » jusqu'au bout (`lot/<nom du lot>`), la préséance complète,
 la passation jamais avec un dev en vol, le §0 du checkpoint rafraîchi à chaque lot clos, des seuils à une seule source
@@ -459,3 +462,4 @@ que soit la version ; les seuils de passation se comptent au-dessus de la charge
 pour tous (`contexte.py` l'affiche) ; la skill reste v19.
 v21, le 1er novembre 2026 — les suites de la revue externe du package v20 : « owner » ne désigne plus que le porteur en anglais (« holder » pour celui qui tient un fichier) ; plus de renvoi « §n bis » dans l'anglais, et un test qui le garde ; la protection contre les secrets dite pour ce qu'elle couvre (les dépôts publics ; pour un dépôt privé, une organisation payante, et rien pour un compte personnel) et un scan du diff à la porte P12 du banc, qui tient dans le clone peu profond de l'étape 1 et vaut pour tout lot ; le numéro d'un correctif obtenu côté dev (le correctif part de la branche du lot remis, et le prompt du dev récupère cette base) ; les attendus, que le dev ne lit pas : une règle de son prompt et non un mur ; le §1 bis de la méthode devenu une extension, la règle de version rangée au §2 et le témoin au §6 ; le coût du contrôleur mesuré à son journal ; ce qu'est la charge fixe ; trois chiffres de plus à la table du §6 (silence d'un témoin, constats du contrôleur, lecture du registre) ; la fabrique de la copie publique qui refuse un `README.md` resté à une autre version du package ou de la skill ; le droit de pousser sous `.github/workflows/` au relevé des dépendances ; les workflows en Node 24 (`checkout@v7`, `setup-python@v7`) ; un commit vert à chaque push ; l'arbitre date le checkpoint en retard par le passage du chantier en recette ; la skill passe à v21.
 v22, le 1er novembre 2026 — le scan des secrets complet : la porte P12 lit aussi les valeurs sans guillemets (`POSTGRES_PASSWORD: …`) et chaque commit du clone, en plus du diff net (un secret ajouté puis retiré compte) ; le commit vert réconcilié avec le push à chaque étape (un push intermédiaire pas encore vert porte `[skip ci]`, le commit de livraison jamais) ; les renvois à plusieurs CdP du modèle de chantiers marqués `⟨plusieurs CdP⟩` ; le package gelé ; la skill reste v21.
+v23, le 12 novembre 2026 — le dégel, sur des mesures de lots réels : la passation sur accord du porteur (le CdP la recommande, justifiée par la mesure et ce qui reste de la file, et ne la fait jamais seul) ; le contexte mesuré par deux relevés de la skill `explain-usage`, `contexte.py` en repli ; la compaction dite en tête de réponse puis relue au dépôt ; le plan relu à la passation et à la clôture d'un lot qui change le produit ; l'audit ponctuel (`modeles/AUDIT.md`) ; le modèle constaté au témoin et contrôlé par l'arbitre, qui n'échoue plus que s'il est en panne (le contrôleur en fait le point chaque semaine) ; chacun signe de ses lignes, et un commit ne porte que ses chemins ; le go d'un ordre en une ligne complète, l'ordre posé par un clone jetable, l'attente du compte rendu par un script commun (`modeles/executant-serveur/attendre_compte_rendu.sh`) ; le tableau publié par un sous-agent au brief fermé, sur une phrase du porteur ; le concept validé avant un écran, un module ou une fonction neufs ; les docs de design au dépôt, le miroir réduit ; la protection de `main` d'un dépôt privé, que GitHub Pro rend possible ; les trois projets décrits en une ligne chacun ; la skill passe à v22. Le gel de deux semaines qui suit ne se rompt que sur un défaut prouvé. Réserves : aucun test n'exécute le bloc P12 (inchangé depuis la v22) ; un modèle de méthode « mode A déjà épuré » est hors de ce lot, à mesurer pendant le gel.

@@ -24,12 +24,14 @@ template)*
 - **The base**: `main` at `<full sha>` ⟨, or `batch/v<X'.Y'>` (the handed-over batch's branch) at `<full sha>`, for a fix (box above); the dev prompt fetches that branch at step 1⟩. If that
   head is not this commit: stop.
 - **On this branch**: this brief; ⟨`mock-up/…`; fixtures; images to open, by name — the only ones⟩.
-- **To read before building**: ⟨the functions, by name, in the large files⟩.
+- **To read before building**: ⟨the functions, by name, in the large files⟩ ; ⟨screen batch: the design docs
+  (`<Folder>/Design/`) and their sections that apply, read-only — method §3⟩.
 
 ## §1 · What the batch does, and why
 
 *Two to five sentences: the owner's request (in their own words when the words decide), what the measurement showed,
-what the user sees at the end.*
+what the user sees at the end. ⟨A new screen, module or function: the concept validated by the owner — what the user does
+there, what they see there, what is outside the batch (method §3).⟩*
 
 ## §2 · The decisions and the rules
 
@@ -48,6 +50,7 @@ what the user sees at the end.*
 
 - ⟨The modules, routes, contracts, screens, fingerprints that must stay identical — and how that is proven.⟩
 - ⟨The project's invariant: unchanged.⟩
+- ⟨A case the design excludes: neither conceived, coded nor tested — the exclusion rules quoted (method §3).⟩
 
 ## §4 · The files
 
@@ -114,7 +117,9 @@ In addition to those of the dev prompt:
 
 - [ ] The base measured cold today, not assumed; for a fix to a handed-over version, that batch's branch.
 - [ ] The tests and the test bench searched for **the values** the batch changes, not only the symbols.
-- [ ] Nothing the batch creates duplicates something that exists.
+- [ ] Nothing the batch creates duplicates something that exists; a new screen, module or function: the concept validated by
+  the owner, quoted in §1.
+- [ ] A screen batch: the design docs and their sections named in §0; a case excluded by the design, quoted in §3.
 - [ ] The debts with a trigger run against the list in §4.
 - [ ] Each criterion tried on the existing code; each text criterion says whether it counts comments.
 - [ ] The prediction computed under the brief's rules; the expected results — only if the batch produces values to

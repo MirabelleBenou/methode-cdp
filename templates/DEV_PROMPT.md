@@ -120,6 +120,10 @@ every step** (the death of the PL's session must not take your work with it; **p
 outside the clone (`git archive HEAD | tar -x -C <folder>/delivered`) and check there: tests, lint, syntax.
 *An end-to-end check outside the archive is allowed if it proves a criterion the tests do not cover: it lives in
 `/tmp`, never in the repository, and its output goes in the report.*
+**A commit carries only your paths**: `git add` names your files (never `git add -A`, `git add .` nor `git commit -a`), and
+before every push `git diff --cached --name-status` shows only them — a `D` or an `M` outside your own stops everything,
+in the batches repository as elsewhere, others writing in the shared repositories. **Your attribution lines are those of
+your own environment**, never those of the PL's session.
 
 **6 — The mock-up — only if the brief asks for it.** Otherwise, no browser, no image, **and you review no screenshot**
 (they saturate your session).
@@ -197,6 +201,7 @@ other gates apply only if its brief names them. Your report gives those, and say
   stop and say so; you do not fix them.
 - ⛔ **Read neither the paths of the PL's copies** (§2) **nor the living-docs repository** — even attached to the session,
   even cloned on the disk (then say so in the report) — **nor the claude.ai project documents**: they belong to the PL.
+  **The one exception, read-only: the design docs the brief names, with their sections** (method §3).
 - ⛔ ⟨Project with a server runner:⟩ the orders repository: you neither read nor write it, even if it is attached to the
   session or if its clone lies on the disk (then say so in the report); an order is pushed by the PL only, and
   deployment is never your action.

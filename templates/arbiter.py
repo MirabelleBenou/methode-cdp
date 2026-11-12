@@ -9,15 +9,16 @@ The behavior is that of the arbiter's procedure (ARBITER.md, §1 to §3).
     python3 -B arbiter.py --workstreams <workstreams.yaml> --log <decision_log.md> --archives <folder> \\
         --domains <domains.yaml> --arbiter-log <log.md> \\
         [--board <page> --generator <script>] [--plan <plan.md>] [--root <folder>] \\
-        [--method <file>] [--sheet <file>] [--log-from <n>] [--date "YYYY-MM-DD HH:MM"]
+        [--method <file>] [--sheet <file>] [--log-from <n>] [--expected-model <name>] \\
+        [--date "YYYY-MM-DD HH:MM"]
 
 The first five options are those of the checker (check_living_docs.py); "--board" and "--generator" go together;
 "--root" is the folder the domain table's checkpoints are read from (the current folder by default; it is also git's
 folder). "--method" (the project's method) and "--sheet" (the common product sheet) only serve to measure the
 footprint of the log. "--log-from" (the number of the first decision log entry measured by check 12) is passed as it is
-to the checker; absent, nothing is passed and the log is not measured; the caps stay those of the checker. "--date"
-(Paris time) is for the tests; without it, it is the time in Paris (zoneinfo,
-Europe/Paris). The checker, the archiver and the script itself are in the same folder; the generator is the one of
+to the checker; absent, nothing is passed and the log is not measured; the caps stay those of the checker. "--expected-model" (the
+name the PL sessions' commits must carry, "Opus" by default; an empty value removes the check) sets step 4a.
+"--date" (Paris time) is for the tests; without it, it is the time in Paris (zoneinfo, Europe/Paris). The checker, the archiver and the script itself are in the same folder; the generator is the one of
 "--generator". Standard library only, Python 3.11 at least.
 
 A run does, in order:
@@ -37,6 +38,10 @@ A run does, in order:
   4. the batons: the "Session active" line of each domain checkpoint and the last commit that carries its
      identifier — information (the log and the output), never a workstream; the coordination (the domain whose "pl"
      contains "Coordination" or "Coordinator") is excluded;
+  4a. the sessions' model: a commit of the last 24 hours that carries a "Claude-Session" line (that of a PL session)
+     and none of whose "Co-Authored-By" lines names the expected model is a finding, one per session
+     ("arbiter-cm-model-<short id>": the session, the time of its first commit, what the line names); a commit
+     without "Claude-Session" (the arbiter, the controller) or without any "Co-Authored-By" line is not one;
   5. the late checkpoint: a workstream of the domain, accepted and without "for:", whose acceptance date is later
      than the date of the checkpoint's last commit, is a line of that domain's check-9 workstream; the acceptance
      date is that of the commit that made it accepted (the oldest commit of workstreams.yaml from which it is
@@ -72,6 +77,8 @@ sys.dont_write_bytecode = True
 HERE = Path(__file__).resolve().parent
 TIME_ZONE = "Europe/Paris"
 SILENCE = timedelta(hours=24)
+EXPECTED_MODEL = "Opus"
+MODEL_WINDOW = timedelta(hours=24)
 MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August",
           "September", "October", "November", "December"]
 GAP = "GAP"
@@ -81,6 +88,8 @@ RE_NOT_REQUESTED = re.compile(r"^(\d+)\s+(.+?)\s+—\s+not requested$")
 RE_TABLE_FAULT = re.compile(r"checkpoint not found|checkpoint unreadable|queue section not found"
                             r"|domain or checkpoint missing")
 RE_DAY = re.compile(r"\d{4}-\d{2}-\d{2}")
+RE_SESSION = re.compile(r"^Claude-Session:[ \t]*(\S+)", re.I | re.M)
+RE_COAUTHOR = re.compile(r"^Co-Authored-By:[ \t]*(.+)$", re.I | re.M)
 RE_BATON = re.compile(r"^\**\s*Session active\s*:")
 RE_IDENTIFIER = re.compile(r"^\**\s*Session active\s*:\s*\**\s*([A-Za-z0-9]{8})(?=\s*,|\s+since\b)")
 ACTIONS = {
@@ -148,7 +157,7 @@ class Parser(argparse.ArgumentParser):
 def read_arguments(argv: list[str]):
     p = Parser(prog="arbiter.py", allow_abbrev=False, add_help=False)
     for option in ("workstreams", "log", "archives", "domains", "arbiter-log", "board", "generator",
-                   "plan", "root", "method", "sheet", "log-from", "date"):
+                   "plan", "root", "method", "sheet", "log-from", "expected-model", "date"):
         p.add_argument(f"--{option}")
     a, unknown = p.parse_known_args(argv)
     if unknown:
@@ -158,6 +167,7 @@ def read_arguments(argv: list[str]):
             raise ValueError(f"missing argument: --{option.replace('_', '-')}")
     if bool(a.board) != bool(a.generator):
         raise ValueError("--board and --generator go together")
+    a.expected_model = EXPECTED_MODEL if a.expected_model is None else a.expected_model.strip()
     return a
 
 
@@ -590,6 +600,53 @@ def baton_text(now: datetime, silent: list[Baton]) -> str:
     return f"{b.domain} ({b.identifier}, {detail})"
 
 
+def session_id(token: str) -> str:
+    """A session's short id: the last eight characters of its id ("session_01...")."""
+    m = re.search(r"session_([A-Za-z0-9]+)", token)
+    return (m.group(1) if m else safe_key(token))[-8:]
+
+
+def model_findings(model: str, ctx: Context, root: Path, now: datetime, day: date) -> list[Finding]:
+    """One finding per PL session with a living-docs commit, of the last 24 hours, whose Co-Authored-By line does
+    not name the expected model. A PL session is a commit that carries a "Claude-Session" line; a commit without it
+    (the arbiter, the controller) or without any Co-Authored-By line is not judged. Empty if "model" is empty or the
+    history is unreadable."""
+    if not model:
+        return []
+    code, output = git(root, "log", "--max-count=500", "--format=%H%x1f%cI%x1f%B%x1e", "HEAD", errors="replace")
+    if code != 0 or not output:
+        return []
+    start, by_session = now - MODEL_WINDOW, {}
+    for record in output.split("\x1e"):
+        fields = record.strip("\n").split("\x1f", 2)
+        if len(fields) != 3:
+            continue
+        sha, when, body = fields
+        session, coauthors = RE_SESSION.search(body), RE_COAUTHOR.findall(body)
+        if not session or not coauthors or any(model.lower() in c.lower() for c in coauthors):
+            continue
+        try:
+            instant = datetime.fromisoformat(when)
+        except ValueError:
+            continue
+        if instant >= start:
+            by_session.setdefault(session_id(session.group(1)), []).append(
+                (instant, sha[:7], coauthors[0].split("<")[0].strip()))
+    findings = []
+    for identifier, commits in sorted(by_session.items()):
+        instant, short, named = min(commits)
+        when = instant.astimezone(now.tzinfo).strftime("%Y-%m-%d %H:%M")
+        findings.append(Finding(
+            id=f"arbiter-cm-model-{safe_key(identifier)}",
+            title=f"Session {identifier} signs its commits with a model other than {model}", module="method",
+            for_=ctx.coordinator,
+            basis=(f"Reported by the arbiter on {long_date(day)} (sessions' model). Session {identifier} pushed "
+                   f"{count(len(commits), 'commit', 'commits')} to the living docs whose Co-Authored-By line does "
+                   f"not name {model} (\"{named}\"); the first: {short}, on {when}. Tell the owner: the "
+                   "session stops, he changes the conversation's model then relaunches it (method §6, \"The baton\").")))
+    return findings
+
+
 def statuses_of_text(checker, text: str) -> dict[str, str]:
     """The status of each entry of a workstreams.yaml, by id (the same reader as the checker)."""
     entries: list[dict] = []
@@ -808,6 +865,7 @@ def make_run(a, now: datetime) -> int:
     new, existing = [], []
     findings_9, reported = checkpoint_findings(check, lates, ctx, day)
     findings = ordinary_findings(check, ctx, day) + findings_9 + entry_findings(check, ctx, day)
+    findings += model_findings(a.expected_model, ctx, root, now, day)  # 4a
     file_findings(findings, a, ctx, archiver, checker, new, existing)  # 3
     archiving = archive(a, day)                                  # 6
     if archiving.warnings:

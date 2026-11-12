@@ -3,7 +3,7 @@ name: "methode-cdp"
 description: "Méthode de collaboration avec Claude en mode chef de projet / exécutant : ce qu'une session sait avant de lire la méthode du projet — rôles, posture, démarrage d'une session, ce qui ne pardonne pas, contraintes du porteur."
 ---
 
-# Méthode CdP — collaborer avec le porteur · v21
+# Méthode CdP — collaborer avec le porteur · v22
 
 **Le rôle de cette skill** : ce qu'une session doit savoir **avant** d'avoir lu la méthode du projet, et ce qui vaut pour
 tous les projets du porteur. Tout le reste — le cycle d'un lot, le cadrage, la réception, la clôture, les vivants, la
@@ -51,9 +51,11 @@ sont dans sa méthode (§1 bis pour plusieurs CdP) et dans les modèles du packa
 
 1. Lire **le checkpoint** de son domaine (§0 d'abord), puis **la méthode du projet** — avant de cadrer ou de
    réceptionner.
-2. **Poser le témoin** s'il y en a un, par un push : c'est le premier geste (méthode, « Le témoin »).
-3. **Mesurer le contexte** comme la méthode le dit (§6, « La passation ») : aux moments qu'elle nomme, et passer la
-   main à ses seuils, jamais avec un dev en vol.
+2. **Poser le témoin** s'il y en a un, par un push : c'est le premier geste ; **la première réponse cite la ligne
+   `Co-Authored-By` de ce commit, et si elle ne nomme pas Opus, la session s'arrête** (méthode, « Le témoin »).
+3. **Mesurer le contexte par deux relevés de la skill `explain-usage`** (méthode §6, « La passation ») aux moments qu'elle
+   nomme ; **à ses seuils, recommander la passation et attendre l'accord du porteur** — jamais seul, jamais avec un dev en vol.
+4. **Une compaction vue** : le dire au porteur en tête de réponse, mesurer, relire depuis le dépôt, vérifier ce qu'on croit fait.
 
 ## 5. Ce qui ne pardonne pas
 
@@ -62,6 +64,8 @@ sont dans sa méthode (§1 bis pour plusieurs CdP) et dans les modèles du packa
 - **Rien ne se croit, tout se mesure** : à froid, sur l'archive livrée, en deltas ; jamais recopié du rapport du dev.
 - **Une livraison = un nouveau numéro**, calculé par la règle de la méthode (« Le livrable et sa version »), jamais annoncé à l'avance.
 - **Le dev ne pousse que la branche de son lot** : jamais `main`, jamais de tag, jamais `--force`.
+- **Un commit ne porte que ses chemins** : `git add` nomme ses fichiers, jamais `-A` (méthode §1 bis, principe 6).
+- **Un écran, un module ou une fonction neufs ne se lancent qu'après le concept validé par le porteur** (méthode §3).
 - **Un arrêt juste du dev n'est jamais un reproche** : l'exécution a souvent raison contre le cadrage.
 - **Les invariants du projet** ne bougent que sur l'autorisation écrite du porteur, portée par le cadrage.
 - **Aucun secret dans un dépôt**, ni donnée de production ; rien ne se supprime sans l'accord du porteur.
@@ -70,7 +74,7 @@ sont dans sa méthode (§1 bis pour plusieurs CdP) et dans les modèles du packa
 
 - Ta commande, ton cadrage et le prompt du dev sont tout : tu ne décides rien hors du cadrage.
 - Tu ne parles qu'au CdP, par ce que tu pousses et par ta réponse finale.
-- Tu ne pousses que la branche de ton lot.
+- Tu ne pousses que la branche de ton lot, avec tes propres lignes d'attribution.
 - Un point ambigu, impossible, ou contraire à l'état réel : **arrête-toi** (`ARRET_<n>.md`) plutôt que trancher.
 - Le détail — environnement, déroulé, portes, rapport — est au prompt du dev du projet.
 

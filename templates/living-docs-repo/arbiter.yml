@@ -12,8 +12,10 @@
 #      checkpoint, archive, regenerate the board, append a line to the arbiter's log;
 #   3. if files changed, A SINGLE commit "Arbiter <date>: …" (the message is the script's), pushed after a
 #      `git pull --rebase`, with one single new attempt if the push is rejected;
-#   4. it puts the script's summary in the run's page, then FAILS if the script returned code 1 (at least one new
-#      workstream) or 2 (a file is missing, a script fails): GitHub then notifies the owner.
+#   4. it puts the script's summary in the run's page. The action only FAILS if the arbiter is down (code 2: a file is
+#      missing, a script fails) or if its push is rejected twice: GitHub then notifies the owner. A new workstream
+#      (code 1) no longer makes it fail, an annotation alone says so: the workstream is addressed to its PL, and the
+#      controller reports it to the owner every week (`CONTROLLER.md` §1, point 9).
 # No model token, no secret: the only right asked is to write to the repository (`contents: write`).
 name: arbiter
 
@@ -42,6 +44,9 @@ env:
   PLAN_LOG: Folder/PLAN.md
   METHOD: Method/METHOD.md
   SHEET: ""
+  # The model the PL sessions name in the Co-Authored-By line of their commits: another model becomes a finding.
+  # Empty: the check is removed.
+  EXPECTED_MODEL: Opus
   # The number of the first decision log entry that check 12 measures (old entries are not rewritten);
   # empty: the log is not measured.
   LOG_FROM: ""
@@ -70,6 +75,7 @@ jobs:
           if [ -n "$METHOD" ]; then args+=(--method "$METHOD"); fi
           if [ -n "$SHEET" ]; then args+=(--sheet "$SHEET"); fi
           if [ -n "$LOG_FROM" ]; then args+=(--log-from "$LOG_FROM"); fi
+          args+=(--expected-model "$EXPECTED_MODEL")
           code=0
           python3 -B "$SCRIPT" "${args[@]}" > "$RUNNER_TEMP/arbiter.txt" 2>&1 || code=$?
           cat "$RUNNER_TEMP/arbiter.txt"
@@ -97,23 +103,34 @@ jobs:
             git pull --rebase origin "$GITHUB_REF_NAME" && git push origin "HEAD:$GITHUB_REF_NAME" && pushed=1
           fi
           if [ "$pushed" -eq 0 ]; then
-            echo "::error::The push was rejected twice: nothing is forced."
+            echo "::error::The push was rejected twice: nothing is forced. Tell the coordination."
             exit 1
           fi
 
-      - name: Summary, and failure if the script returned 1 or 2
+      - name: Summary, and failure if the arbiter is down
         if: always()
         shell: bash
         env:
           CODE: ${{ steps.run.outputs.code }}
         run: |
+          case "${CODE:-}" in
+            0) title="Nothing new" ;;
+            1) title="New workstream(s) filed, addressed to the PLs: nothing to do for the owner" ;;
+            *) title="Arbiter down: report it to the coordination" ;;
+          esac
           {
+            echo "**$title**"
+            echo
             echo '### Living-docs arbiter'
             echo '```'
             cat "$RUNNER_TEMP/arbiter.txt" 2>/dev/null || echo "(no output)"
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
-          if [ "${CODE:-2}" != "0" ]; then
-            echo "::error::The arbiter returned code ${CODE:-2} (1: new workstream; 2: check impossible)."
-            exit 1
-          fi
+          case "${CODE:-}" in
+            0) ;;
+            1) echo "::notice::The arbiter filed at least one new workstream; it is addressed to its PL (see the arbiter's log). Nothing to do for the owner." ;;
+            *)
+              echo "::error::The arbiter is down (code 2: a file is missing or a script fails). Tell the coordination."
+              exit 1
+              ;;
+          esac

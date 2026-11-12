@@ -792,6 +792,82 @@ class TestBatons(ArbiterCase):
         self.assertIn("· batons fresh ·", self.log_lines()[0])
 
 
+class TestSessionModel(ArbiterCase):
+    """A commit of a PL session (Claude-Session line) signed with a model other than the expected one is a finding."""
+
+    def session_commit(self, session: str, author: str | None, when: str, with_session: bool = True):
+        message = "Resumption\n\n"
+        if with_session:
+            message += f"Claude-Session: https://claude.ai/code/session_01XYZ{session}\n"
+        if author:
+            message += f"Co-Authored-By: {author} <noreply@anthropic.com>"
+        self.commit(message, when=when)
+
+    def test_a_session_commit_signed_with_another_model_becomes_a_finding_with_the_session_and_the_time(self):
+        self.session_commit("AbCd1234", "Claude Sonnet 5.5", "2026-03-15T01:30:00+0100")
+        self.session_commit("AbCd1234", "Claude Sonnet 5.5", "2026-03-15T03:00:00+0100")
+        output = self.arbitrate()
+        self.assertEqual(output.code, 1, output.stdout + output.stderr)
+        self.assertEqual(self.arbiter_ids(), ["arbiter-cm-model-AbCd1234"])
+        finding = self.by_id()["arbiter-cm-model-AbCd1234"]
+        self.assertEqual(finding["for"], "Opus-Coordination")
+        self.assertEqual(finding["status"], "to-brief")
+        for expected in ("Session AbCd1234", "2 commits", "does not name Opus", "Claude Sonnet 5.5",
+                         "on 2026-03-15 01:30"):
+            self.assertIn(expected, finding["basis"])
+        self.assertIn("1 new finding", self.log_lines()[0])
+
+    def test_a_commit_without_a_session_line_is_not_judged(self):
+        self.session_commit("AbCd1234", "Claude Sonnet 5.5", "2026-03-15T01:30:00+0100", with_session=False)
+        output = self.arbitrate()
+        self.assertEqual(output.code, 0, output.stdout + output.stderr)
+        self.assertEqual(self.arbiter_ids(), [])
+
+    def test_a_session_commit_that_names_the_expected_model_is_not_a_finding(self):
+        self.session_commit("AbCd1234", "Claude Opus 4.7", "2026-03-15T01:30:00+0100")
+        self.session_commit("ZyXw9876", "claude opus", "2026-03-15T02:00:00+0100")
+        output = self.arbitrate()
+        self.assertEqual(output.code, 0, output.stdout + output.stderr)
+        self.assertEqual(self.arbiter_ids(), [])
+
+    def test_a_commit_without_any_co_authored_by_line_is_not_judged(self):
+        self.session_commit("AbCd1234", None, "2026-03-15T01:30:00+0100")
+        self.assertEqual(self.arbitrate().code, 0)
+        self.assertEqual(self.arbiter_ids(), [])
+
+    def test_a_commit_older_than_24_h_is_not_read_again(self):
+        self.session_commit("AbCd1234", "Claude Sonnet 5.5", "2026-03-14T06:00:00+0100")   # 24 h 43 before the run
+        output = self.arbitrate()
+        self.assertEqual(output.code, 0, output.stdout + output.stderr)
+        self.assertEqual(self.arbiter_ids(), [])
+
+    def test_one_finding_per_session_and_never_twice_from_one_run_to_the_next(self):
+        self.session_commit("AbCd1234", "Claude Sonnet 5.5", "2026-03-15T01:30:00+0100")
+        self.session_commit("ZyXw9876", "Claude Haiku", "2026-03-15T02:30:00+0100")
+        self.assertEqual(self.arbitrate().code, 1)
+        self.assertEqual(self.arbiter_ids(), ["arbiter-cm-model-AbCd1234", "arbiter-cm-model-ZyXw9876"])
+        self.commit("Arbiter", when="2026-03-15T06:50:00+0100")
+        output = self.arbitrate(date="2026-03-15 07:00")
+        self.assertEqual(output.code, 0, output.stdout + output.stderr)
+        self.assertEqual(len(self.arbiter_ids()), 2)
+
+    def test_the_expected_model_is_settable_and_an_empty_value_removes_the_check(self):
+        self.session_commit("AbCd1234", "Claude Opus 4.7", "2026-03-15T01:30:00+0100")
+        output = self.arbitrate("--expected-model", "Sonnet")
+        self.assertEqual(output.code, 1, output.stdout + output.stderr)
+        self.assertEqual(self.arbiter_ids(), ["arbiter-cm-model-AbCd1234"])
+        self.assertIn("does not name Sonnet", self.by_id()["arbiter-cm-model-AbCd1234"]["basis"])
+        self.git("checkout", "-q", "--", "Folder", "Method/ARBITER_LOG.md")
+        output = self.arbitrate("--expected-model", "")
+        self.assertEqual(output.code, 0, output.stdout + output.stderr)
+        self.assertEqual(self.arbiter_ids(), [])
+
+    def test_the_docstring_describes_the_check_and_the_option(self):
+        doc = load(ARBITER, "arbiter_doc_model").__doc__
+        for expected in ("--expected-model", "arbiter-cm-model-<short id>", "Claude-Session", "Co-Authored-By"):
+            self.assertIn(expected, doc)
+
+
 DELIVERED = "2026-03-12T10:00:00+0100"   # the commit that makes the entry accepted
 
 
@@ -1222,6 +1298,19 @@ class TestWorkflow(unittest.TestCase):
         self.assertIn('if [ -n "$LOG_FROM" ]; then args+=(--log-from "$LOG_FROM"); fi', text)
         self.assertLess(text.index("  SHEET:"), text.index("  LOG_FROM:"))
         self.assertLess(text.index("  LOG_FROM:"), text.index("jobs:"))
+
+    def test_the_action_only_fails_if_the_arbiter_is_down(self):
+        text = self.text()
+        self.assertIn("            0) ;;\n            1) echo \"::notice::", text)
+        self.assertIn("*)\n              echo \"::error::The arbiter is down (code 2", text)
+        self.assertNotIn("failure if the script returned 1 or 2", text)
+        body = text[text.index("Summary, and failure if the arbiter is down"):]
+        self.assertEqual(body.count("exit 1"), 1, "only code 2 makes the action fail")
+
+    def test_the_expected_model_is_a_workflow_variable_passed_to_the_script(self):
+        text = self.text()
+        self.assertRegex(text, r"(?m)^  EXPECTED_MODEL: Opus$")
+        self.assertIn('args+=(--expected-model "$EXPECTED_MODEL")', text)
 
     def test_every_path_has_its_variable_at_the_top_of_the_file(self):
         text = self.text()

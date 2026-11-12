@@ -9,15 +9,18 @@ Le comportement est celui de la procédure de l'arbitre (ARBITRE.md, §1 à §3)
     python3 -B arbitre.py --chantiers <chantiers.yaml> --registre <registre.md> --archives <dossier> \\
         --domaines <domaines.yaml> --journal-arbitre <journal.md> \\
         [--tableau <page> --generateur <script>] [--journal <plan.md>] [--racine <dossier>] \\
-        [--methode <fichier>] [--fiche <fichier>] [--registre-depuis <n>] [--date "AAAA-MM-JJ HH:MM"]
+        [--methode <fichier>] [--fiche <fichier>] [--registre-depuis <n>] [--modele-attendu <nom>] \\
+        [--date "AAAA-MM-JJ HH:MM"]
 
 Les options sont celles du vérificateur (verifier_vivants.py) pour les cinq premières, « --tableau » et
 « --generateur » vont ensemble, « --racine » est le dossier d'où se lisent les checkpoints de la table des
 domaines (le dossier courant par défaut ; c'est aussi le dossier de git). « --methode » (la méthode du projet) et
 « --fiche » (la fiche commune) ne servent qu'à mesurer le socle du journal. « --registre-depuis » (le numéro de la
 première entrée du registre mesurée par le contrôle 12) est passée telle quelle au vérificateur ; absente, rien n'est
-passé et le registre n'est pas mesuré ; les plafonds restent ceux du vérificateur. « --date » (heure de Paris) sert aux
-tests ; sans elle, c'est l'heure de Paris (zoneinfo, Europe/Paris). Le vérificateur, l'archiveur et
+passé et le registre n'est pas mesuré ; les plafonds restent ceux du vérificateur. « --modele-attendu » (le nom du
+modèle que doivent nommer les sessions de CdP, « Opus » par défaut ; une valeur vide retire le contrôle) règle l'étape 4 bis.
+« --date » (heure de Paris) sert aux tests ;
+sans elle, c'est l'heure de Paris (zoneinfo, Europe/Paris). Le vérificateur, l'archiveur et
 le script lui-même se trouvent dans le même dossier ; le générateur est celui de « --generateur ».
 Bibliothèque standard seule, Python 3.11 au moins.
 
@@ -38,6 +41,11 @@ Un passage fait, dans l'ordre :
   4. les témoins : la ligne « Session en activité » de chaque checkpoint de domaine et le dernier commit qui porte
      son identifiant — une information (le journal et la sortie), jamais un chantier ; la coordination (le domaine
      dont le « cdp » contient « Coordination ») est exclue ;
+  4 bis. le modèle des sessions : un commit des dernières 24 h qui porte une ligne « Claude-Session » (celui d'une
+     session de CdP) et dont aucune ligne « Co-Authored-By » ne nomme le modèle attendu est un constat, un par session
+     (« arbitre-cm-modele-<identifiant court> » : la session, l'heure de son premier commit, ce que la ligne nomme) ;
+     un commit sans « Claude-Session » (l'arbitre, le contrôleur) ou sans aucune ligne « Co-Authored-By » n'en est pas
+     un ;
   5. le checkpoint en retard : un chantier du domaine, en recette et sans « pour: », dont la date d'acceptation est
      postérieure à la date du dernier commit du checkpoint, est une ligne du chantier du contrôle 9 de ce domaine ;
      la date d'acceptation est celle du commit qui l'a fait passer en recette (le plus ancien commit de
@@ -76,6 +84,8 @@ SILENCE = timedelta(hours=24)
 MOIS = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août",
         "septembre", "octobre", "novembre", "décembre"]
 ECART = "ÉCART"
+MODELE_ATTENDU = "Opus"
+FENETRE_MODELE = timedelta(hours=24)
 OPTIONS_FICHIERS = ("chantiers", "registre", "domaines", "journal_arbitre", "tableau", "generateur", "journal",
                     "methode", "fiche")
 RE_ENTETE = re.compile(r"^(\d+)\s+(.+?)\s+(ÉCART|avertissement|OK)\s+(.*)$")
@@ -83,6 +93,8 @@ RE_NON_DEMANDE = re.compile(r"^(\d+)\s+(.+?)\s+—\s+non demandé$")
 RE_DEFAUT_TABLE = re.compile(r"checkpoint introuvable|checkpoint illisible|section de file introuvable"
                              r"|domaine ou checkpoint manquant")
 RE_JOUR = re.compile(r"\d{4}-\d{2}-\d{2}")
+RE_SESSION = re.compile(r"^Claude-Session:[ \t]*(\S+)", re.I | re.M)
+RE_COAUTEUR = re.compile(r"^Co-Authored-By:[ \t]*(.+)$", re.I | re.M)
 RE_TEMOIN = re.compile(r"^\**\s*Session en activité\s*:")
 RE_IDENTIFIANT = re.compile(r"^\**\s*Session en activité\s*:\s*\**\s*([A-Za-z0-9]{8})(?=\s*,|\s+depuis\b)")
 ACTIONS = {
@@ -149,7 +161,7 @@ class Analyseur(argparse.ArgumentParser):
 def lire_arguments(argv: list[str]):
     p = Analyseur(prog="arbitre.py", allow_abbrev=False, add_help=False)
     for option in ("chantiers", "registre", "archives", "domaines", "journal-arbitre", "tableau", "generateur",
-                   "journal", "racine", "methode", "fiche", "registre-depuis", "date"):
+                   "journal", "racine", "methode", "fiche", "registre-depuis", "modele-attendu", "date"):
         p.add_argument(f"--{option}")
     a, inconnus = p.parse_known_args(argv)
     if inconnus:
@@ -159,6 +171,7 @@ def lire_arguments(argv: list[str]):
             raise ValueError(f"argument manquant : --{option.replace('_', '-')}")
     if bool(a.tableau) != bool(a.generateur):
         raise ValueError("--tableau et --generateur vont ensemble")
+    a.modele_attendu = MODELE_ATTENDU if a.modele_attendu is None else a.modele_attendu.strip()
     return a
 
 
@@ -587,6 +600,53 @@ def texte_du_temoin(maintenant: datetime, silencieux: list[Temoin]) -> str:
     return f"{t.domaine} ({t.identifiant}, {precision})"
 
 
+def identifiant_de_session(jeton: str) -> str:
+    """L'identifiant court d'une session : les huit derniers caractères de son identifiant (« session_01… »)."""
+    m = re.search(r"session_([A-Za-z0-9]+)", jeton)
+    return (m.group(1) if m else cle_sure(jeton))[-8:]
+
+
+def constats_modele(modele: str, ctx: Contexte, racine: Path, maintenant: datetime, jour: date) -> list[Constat]:
+    """Un constat par session de CdP dont un commit des vivants, des dernières 24 h, porte une ligne Co-Authored-By
+    qui ne nomme pas le modèle attendu. Une session de CdP est un commit qui porte une ligne « Claude-Session » ;
+    un commit sans elle (l'arbitre, le contrôleur) ou sans aucune ligne Co-Authored-By n'est pas jugé. Vide si
+    « modele » est vide ou si l'historique est illisible."""
+    if not modele:
+        return []
+    code, sortie = git(racine, "log", "--max-count=500", "--format=%H%x1f%cI%x1f%B%x1e", "HEAD", erreurs="replace")
+    if code != 0 or not sortie:
+        return []
+    debut, par_session = maintenant - FENETRE_MODELE, {}
+    for enregistrement in sortie.split("\x1e"):
+        champs = enregistrement.strip("\n").split("\x1f", 2)
+        if len(champs) != 3:
+            continue
+        hachage, quand, corps = champs
+        session, coauteurs = RE_SESSION.search(corps), RE_COAUTEUR.findall(corps)
+        if not session or not coauteurs or any(modele.lower() in c.lower() for c in coauteurs):
+            continue
+        try:
+            instant = datetime.fromisoformat(quand)
+        except ValueError:
+            continue
+        if instant >= debut:
+            par_session.setdefault(identifiant_de_session(session.group(1)), []).append(
+                (instant, hachage[:7], coauteurs[0].split("<")[0].strip()))
+    constats = []
+    for identifiant, commits in sorted(par_session.items()):
+        instant, court, nomme = min(commits)
+        quand = instant.astimezone(maintenant.tzinfo).strftime("%Y-%m-%d %H:%M")
+        constats.append(Constat(
+            id=f"arbitre-cm-modele-{cle_sure(identifiant)}",
+            titre=f"La session {identifiant} signe ses commits d'un autre modèle que {modele}", module="methode",
+            pour=ctx.coordinateur,
+            mesure=(f"Signalé par l'arbitre le {date_longue(jour)} (modèle des sessions). La session {identifiant} a "
+                    f"poussé {pluriel(len(commits), 'commit', 'commits')} aux vivants dont la ligne Co-Authored-By ne "
+                    f"nomme pas {modele} (« {nomme} ») ; le premier : {court}, le {quand}. Le dire au porteur : la "
+                    "session s'arrête, il change le modèle de la conversation puis la relance (méthode §6, « Le témoin »).")))
+    return constats
+
+
 def statuts_du_texte(verifier, texte: str) -> dict[str, str]:
     """Le statut de chaque entrée d'un chantiers.yaml, par id (même lecteur que le vérificateur)."""
     entrees: list[dict] = []
@@ -806,6 +866,7 @@ def passage(a, maintenant: datetime) -> int:
     nouveaux, deja = [], []
     constats_9, signales = constats_checkpoints(controle, retards, ctx, jour)
     constats = constats_ordinaires(controle, ctx, jour) + constats_9 + constats_entrees(controle, ctx, jour)
+    constats += constats_modele(a.modele_attendu, ctx, racine, maintenant, jour)  # 4 bis
     deposer(constats, a, ctx, archiveur, verifier, nouveaux, deja)  # 3
     archivage = archiver(a, jour)                                # 6
     if archivage.avertissements:

@@ -24,12 +24,14 @@ en fin de ce modèle)*
 - **La base** : `main` au `<sha complet>` ⟨, ou `lot/v<X'.Y'>` (la branche du lot remis) au `<sha complet>`, pour un correctif (encadré ci-dessus) ; le prompt du dev récupère cette branche à l'étape 1⟩. Si cette
   tête n'est pas ce commit : arrêt.
 - **Sur cette branche** : ce cadrage ; ⟨`maquette/…` ; fixtures ; images à ouvrir, par leur nom — les seules⟩.
-- **À lire avant de construire** : ⟨les fonctions, par leur nom, dans les gros fichiers⟩.
+- **À lire avant de construire** : ⟨les fonctions, par leur nom, dans les gros fichiers⟩ ; ⟨lot d'écran : les docs de
+  design (`<Dossier>/Design/`) et leurs sections qui s'appliquent, en lecture seule — méthode §3⟩.
 
 ## §1 · Ce que fait le lot, et pourquoi
 
 *Deux à cinq phrases : la demande du porteur (avec ses mots quand ils décident), ce que la mesure a montré, ce que voit
-l'utilisateur à la fin.*
+l'utilisateur à la fin. ⟨Un écran, un module ou une fonction neufs : le concept validé par le porteur — ce que l'utilisateur y
+fait, ce qu'il y voit, ce qui est hors du lot (méthode §3).⟩*
 
 ## §2 · Les décisions et les règles
 
@@ -48,6 +50,7 @@ l'utilisateur à la fin.*
 
 - ⟨Les modules, routes, contrats, écrans, empreintes qui doivent rester identiques — et comment on le prouve.⟩
 - ⟨L'invariant du projet : inchangé.⟩
+- ⟨Un cas que le design exclut : ni conçu, ni codé, ni testé — les règles d'exclusion citées (méthode §3).⟩
 
 ## §4 · Les fichiers
 
@@ -114,7 +117,9 @@ En plus de ceux du prompt du dev :
 
 - [ ] La base mesurée à froid aujourd'hui, pas supposée ; pour un correctif d'une version remise, la branche de ce lot.
 - [ ] Les tests et le banc cherchés pour **les valeurs** que le lot change, pas seulement les symboles.
-- [ ] Rien de ce que le lot crée ne double un existant.
+- [ ] Rien de ce que le lot crée ne double un existant ; un écran, un module ou une fonction neufs : le concept validé par
+  Le porteur, cité au §1.
+- [ ] Un lot d'écran : les docs de design et leurs sections nommés au §0 ; un cas exclu par le design, cité au §3.
 - [ ] Les dettes à déclencheur passées contre la liste du §4.
 - [ ] Chaque critère essayé sur l'existant ; chaque critère textuel dit s'il compte les commentaires.
 - [ ] La prédiction calculée sous les règles du cadrage ; les attendus — seulement si le lot produit des valeurs à

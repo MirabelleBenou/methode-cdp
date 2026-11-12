@@ -85,7 +85,7 @@ are shared out through messages the owner relays (first project, four PLs in par
 package's [`GUIDE.md`](../GUIDE.md) §2a.* **The number of PL sessions is not asked of the owner**: a session carries a
 domain or a series of features, handovers do the rest.
 
-**Five principles**:
+**Six principles**:
 1. **One active PL = one domain = a checkpoint of its own.** Nobody writes in someone else's checkpoint.
 2. **What is shared is written append-only** (decision log, plan, `workstreams.yaml`): no rewritten summary, no “last
    updated” line, no header version on a shared file — the history is in git.
@@ -95,6 +95,11 @@ domain or a series of features, handovers do the rest.
 5. **A file that is not append-only has a single holder**: this method, the dev prompt, the living-docs README, the
    method package and the skill belong to **the coordination session** (Opus-Coordination) when there is one; **with no
    coordination (mode B), to the first PL**.
+6. **A commit carries only the paths of whoever writes it**, in every shared repository (the living docs, the batches
+   repository): `git add` names its paths (its batch's folder, its checkpoint, the files it appends to), never
+   `git add -A`, `git add .` nor `git commit -a`; before the push, `git diff --cached --name-status` shows only its
+   paths — a `D` or an `M` outside its own stops everything. *(A real case: one commit deleted sixteen files of two
+   other domains.)*
 
 **The domains**: ⟨one line per PL — its name (`Opus-PL-<Product>[-<Module>]`, a module only when a product has several
 PLs), what it carries, its checkpoint (`<Folder>/CHECKPOINT_<PRODUCT>_<MODULE>.md`); plus the coordinator and its
@@ -143,7 +148,9 @@ released when the runner has returned its last report and the PL has accepted it
 
 **Between PLs**: a report for another domain becomes a workstream of its module, `status: to-brief`, `for: <PL>`;
 **after every `pull`, a PL reads the `for:` entries addressed to it**. The owner no longer relays. A generic lesson is a
-workstream `module: method`, `for:` the method session. **A method change that affects an active PL** reaches it by a
+workstream `module: method`, `for:` the method session. **The arbiter's findings** reach the PLs the same way, as
+`for:` workstreams: its GitHub action fails only if the arbiter is down, and **the controller reports on them to the
+owner every week** (`CONTROLLER.md` §1, point 9). **A method change that affects an active PL** reaches it by a
 ready-to-paste message, handed to the owner, and the coordinator then checks its reply in the repository; a PL whose
 baton is free finds it through a `for:` workstream when it resumes.
 
@@ -253,6 +260,10 @@ top of its reply.
 - the base commit and the pieces it pushes with it — nothing to upload; **with no repository**, the exact list of the
   files to upload, and an execution report as a named `.md`, never pasted as text into the chat.
 
+**A batch that creates a new screen, module or function is launched only after the owner has validated the concept**:
+what the user does there, what they see, what is out of the batch — a few lines, which the brief cites. The creative
+detail stays with the PL. *(A real case: a new module launched without a validated concept cost ten addenda.)*
+
 **It is self-contained**: with the dev prompt, it is sufficient. It cites neither a previous brief nor the brief
 template.
 
@@ -302,6 +313,12 @@ batch** (dev prompt §4); the other gates, only if its brief names them.
 - **Functional proof goes through the tests**; a purely screen batch is proven by a screen check (presence, absence,
   DOM texts and counts), with no capture reviewed by the dev.
 - **No over-engineering**: no test beyond what proves the batch; tooling does not eat the batch's budget.
+- **The design docs live in the living-docs repository** (`<Folder>/Design/`), not in the project: a screen brief names
+  those that apply and their sections; the dev reads them before coding, read-only (the dev prompt makes it the
+  exception the brief names); acceptance checks the screen against them. **A batch that changes an interface rule
+  updates the doc in the same batch**: otherwise it lies to the next batch.
+- **A case the design excludes is neither conceived, coded nor tested**: the brief cites the exclusion rules; a review
+  finding that holds only for an excluded case is classed without correction, reason cited.
 
 ---
 
@@ -320,7 +337,7 @@ batch** (dev prompt §4); the other gates, only if its brief names them.
 - **Reference images are taken on the mock-up**, not on the base, when the base carries a defect that changes the
   rendering; **a control rendering injects only the expected cause**, to separate the effect from the noise.
 - **A row being edited preselects the neutral value**, never a named computed value.
-- **The owner validates the mock-up before launch.** When they reopen a discarded option after seeing it, **redo it
+- **The concept is validated before the mock-up** (§3). **The owner validates the mock-up before launch.** When they reopen a discarded option after seeing it, **redo it
   rather than defend it**.
 
 ---
@@ -368,18 +385,28 @@ repository every minute, runs only a whitelist of actions and pushes its report 
 path**; an agent on a production server, if there is one, is bounded (no secrets, no database writes, no root).
 
 **The circuit, after an acceptance with no gap**:
-1. **An application that has users**: the PL asks the owner for **a “go” that names the action** (“go deployment
-   v<X.Y>”) and quotes it in the order's `go` field. **Static files with instant rollback** (a self-contained HTML
-   page): direct deployment, no go.
-2. They push `ordres/<id>.json`; the identifier `YYYY-MM-DD-NN` is **the next one in the repository, taken by the push**
-   (push refused → `pull`, next number). **An order is never written onto a file that exists**: the identifier is read
-   **after** `git pull`, never from a list read before; the write refuses to overwrite (`set -o noclobber` before
-   `cat >`, or an `[ -e ordres/<id>.json ]` test that stops everything); before the push,
-   `git diff --cached --name-status` shows only **one line `A ordres/<id>.json`** — an `M` stops everything. An order
-   is never rewritten: to correct, a new order. *(A lesson learned the hard way: a session took an identifier from a list read before its
-   `pull` and overwrote, by `cat >`, the already-played order of another session; the push refused nothing — a
-   modification, not an addition.)*
-3. They read `resultats/<id>.md` with a **bounded wait** (one to two minutes normally), never an endless loop.
+1. **An application that has users**: the PL asks the owner for **a “go”**, **as one complete line, in a code block, in
+   the very answer that says the batch is ready to deploy** — never a question first (“shall we deploy?”), then the
+   line: the owner makes a single move, pasting. The line names **the action, the target (the version or the component)
+   and the commit**, **with no order identifier**, and ⟨with the published board⟩ ends with “, and publish the board at
+   close-out” (“go deployment v<X.Y> <commit>, and publish the board at close-out”); the PL quotes it in the order's
+   `go` field. **A go covers a single written order**: a correction, a rollback or another commit needs another.
+   **Why a go**: the session's safeguard judges every write to the orders repository on what the owner wrote in the
+   conversation, not on the method; any order it refuses waits for a line from the owner that names it, **never a
+   workaround**. **Static files with instant rollback** (a self-contained HTML page): direct deployment, no go.
+2. **The identifier** `YYYY-MM-DD-NN` is **the next one in the repository, read just before the write** (after the go,
+   which does not name it) and **taken by the write**: a refused push or a file already there stops the command → read
+   again, next number, **with no new go**; the PL gives it to the owner with the report. *(A real case: two numbers
+   taken by other PLs between the line and the go cost three gos for one deployment.)* **An order is never written onto
+   a file that exists** and **is never written through the API** (the sessions' proxy refuses every write through the
+   API): **a disposable clone, in a single command that erases it on exit**, even on an error (template in
+   `SERVER_RUNNER.md` §3). Before the push, `git diff --cached --name-status` shows only **one line
+   `A ordres/<id>.json`** — an `M` stops everything. An order is never rewritten: to correct, a new order. *(A real
+   case: an already-played order of another session overwritten by `cat >`; the push refused nothing, a modification
+   not being an addition.)*
+3. They read `resultats/<id>.md` with **the package's bounded wait**, `attendre_compte_rendu.sh <id> [delay]`
+   (`templates/server-runner/`), whose exit code gives the status — never an endless loop, **never a loop written by
+   hand** *(a real case: a home-made loop ended on a false test and displayed “Exit code 1” on a successful order)*.
 4. They tell the owner the version served, the health, the backup taken, the counts before and after; the owner
    validates on screen; **then** the merge into `main` (§2, step 7).
 5. **Rollback**: `revenir` — on go for the application, refused after a migration; without go for a static file.
@@ -388,8 +415,9 @@ path**; an agent on a production server, if there is one, is bounded (no secrets
    **Never a database restore by the server runner**: manual procedure ⟨where it is written⟩.
 
 **The fallback**: the server runner down, the deliverable is handed to the owner as is (§4, step 7) and the manual
-procedure applies. **The dev never reads or writes the orders repository, and it shares the PL's disk: the PL clones it
-only after acceptance, to deploy, and deletes that clone before any dev launch** (nothing is played while a dev runs).
+procedure applies. **The dev never reads or writes the orders repository, and it shares the PL's disk: the orders repository is attached
+with no durable clone** (the PL reads it through GitHub's API and writes it through the disposable clone of step 2),
+nothing is played while a dev runs.
 The program, its installer and its agent, if any, stay outside the circuit of product batches: they change only through
 a tooling batch.
 
@@ -446,7 +474,10 @@ manual procedure, the date it went into service.⟩
 - `workstreams.yaml` — the `done:` field of the closed entry fits on one line, the date and the version, without the
   detail —, ⟨with the published board: **then the board's page and data file regenerated** (below)⟩;
 - **a commit “Batch v<X.Y> closed”** in the living-docs repository, whose message carries the line **`Context: <N>
-  tokens, of which <F> of fixed load`** (the measure of `context.py`, “The handover” below) ⟨, then **the mirror in the project**, if there is one⟩;
+  tokens, of which <F> of fixed load`** (the measure by two readings, “The handover” below) ⟨, then **the mirror in the project**, if there is one⟩;
+- **the plan, re-read** when the batch changes the product: the PL re-reads the plan's body (the product, the modules,
+  the phases) against the real state, and says so in §0 of the checkpoint — in mode A it is the only guard against a
+  plan that describes a vanished product (“The handover” below);
 - **§0 of the domain's checkpoint**, refreshed (the state only), **its queue re-read against `workstreams.yaml`**
   (below): the handover only rewrites a state already up to date, at the moment when the context is heaviest.
 
@@ -462,8 +493,10 @@ Two batches accepted the same day can be closed together.
   (`<Folder>/Archives/<NAME>_ARCHIVE_<range>.md`), frozen, never rewritten; for `workstreams.yaml`, the archiving is automatic
   (below) and `search` finds an entry;
 - ⟨**the mirror in the project**, an extension — the day a conversation without a clone must read the living docs: the
-  project carries a copy of them, copied at each close-out by `project_write` with `local_path` from the clone; **never
-  from the text served by the project tool**. Without it, the PL reads their clone.⟩
+  project carries a **reduced** copy — the product sheet and the checkpoints, copied at close-out if they changed, by
+  `project_write` with `local_path` from the clone, **never from the text served by the project tool**. **The method, the
+  decision logs and the design docs are not copied there: they are read in the repository.** Without the mirror, the PL
+  reads their clone.⟩
 
 **The method's figures — this table is their only source**; everywhere else, the package points to it (“the cap in the
 method §6”), and a CI test checks it. The scripts' code keeps its default values, which are the same. ⟨A project that
@@ -471,14 +504,14 @@ changes one changes it here.⟩
 
 | figure | value | what it governs |
 |---|---|---|
-| handover thresholds | **fixed load + 300,000** tokens to warn, **fixed load + 400,000** at the latest to hand over | the handover (below); the fixed load is measured at the first turn (`context.py`); they assume a window of about 1 M tokens |
+| handover thresholds | **fixed load + 300,000** tokens to warn, **fixed load + 400,000** at the latest to recommend the handover | the handover (below); the fixed load is measured at the first turn; they assume a window of about 1 M tokens; a relaunch costs ~180,000 tokens of fixed load and readings |
 | cap of a checkpoint | **10 KB** (10,240 bytes) | check 10 (`--checkpoint-cap`) |
 | cap of a workstream entry | **1.5 KB** (1,536 bytes) | check 12 (`--workstream-cap`) |
 | cap of a decision log entry | **800 characters** | check 12 (`--log-cap`, from `--log-from`) |
 | cut of the decision log | **in slices of fifty numbers**, beyond **~150 KB** | |
 | archiving delay of an accepted workstream | **seven days** | `archive_workstreams.py`, without `--delay` |
 | default model and effort of the dev | **Sonnet · Medium** | Opus for ⟨…⟩ (§1); High or Low (§3) |
-| silence of a baton | **24 hours** without a commit from the session | the arbiter's information (`ARBITER.md` §1, point 4), never a workstream; the same default value in `arbiter.py` |
+| silence of a baton | **24 hours** without a commit from the session | the arbiter's information (`ARBITER.md` §1, point 4), never a workstream; the same default value in `arbiter.py`; it is also the window of the check on the sessions' model (“The baton”) |
 | controller findings | **five findings** at most per Monday | `CONTROLLER.md` §1, point 4 |
 | the controller's reading of the decision log | **fourteen days** of entries | `CONTROLLER.md` §1, point 2 |
 
@@ -546,13 +579,25 @@ age**: a session can live several days waiting for the owner. The absence of any
 silence delay of the table above is **information** (the arbiter's log line, if there is one), never a forgotten session
 flagged nor a workstream: a session waiting for the owner pushes nothing.
 
+**The model is checked at the baton**: the session's **first answer** to the owner quotes the `Co-Authored-By` line of its
+baton commit, as it is. **If it does not name the expected model** (Opus for a PL), **the session stops there** — no
+further reading, no acceptance, no dev launch — and tells the owner, who changes the conversation's model then
+relaunches; a session that sees, along the way, one of its commits signed with another model does the same, and
+reviews what it decided since its last commit with the right model. The interface's default model does not guarantee
+the conversation's. **Each party signs with its own attribution lines**, those of its environment: the dev signs its
+own, never the PL's, and the rule only holds for the session's own commits (the dev is of another model, which the PL
+chose at launch). **The arbiter, if there is one, checks it too**: a living-docs commit that carries a `Claude-Session`
+line and none of whose `Co-Authored-By` lines names the expected model is a finding (the session, the time of its first
+commit; `ARBITER.md` §1, point 4); a commit without `Claude-Session` is exempt, and the expected model is settable
+(Opus by default).
+
 **The living docs' `.yaml` files are valid YAML** (strict form: a value that carries “: ” or a “#” preceded by a space,
 or that starts with a special character, is written between double quotes): `archive_workstreams.py normalize` rewrites
 what is not, and **check 11** of `check_living_docs.py` verifies it, so that a standard parser reads the same values as
 the scripts. The rest of the tooling fits in three lines: ⟨with the published board, `workstreams.json` is an extract of
 `workstreams.yaml` (the open workstreams: closed ones are archived) in short fields, a data file small enough to be read
-in full (“The workstreams board”, below)⟩; `context.py` has its guards (with no log or no `usage` line, it says so and exits with code 1) and measures only the
-main session, never a sub-agent; the scripts' CI runs on Python 3.11, 3.12 and 3.13.
+in full (“The workstreams board”, below)⟩; `context.py`, as a fallback, measures only the main session, never a
+sub-agent, and says where it looked when it finds nothing; the scripts' CI runs on Python 3.11, 3.12 and 3.13.
 
 ⟨**extension: published board** (`CORE.md` §6; without it, this paragraph does not apply and the PL reads
 `workstreams.yaml`) — **The workstreams board** — the readable page of `workstreams.yaml`: **a fixed page and its data
@@ -573,17 +618,28 @@ is deleted (with the owner's agreement, like any deletion):
   - **regenerate after the last `git pull` / rebase, never before** (a real case: a data file pulled before the base
     missed three workstreams of another session; check 6 saw it); **the checker passes, check 6 OK** — it guarantees that
     both files are those of the yaml;
-  - **the PL reads the page and the data file in full themselves** (lightened for that purpose: they are the one who
-    publishes); a reading “by file” does not count;
-  - **they re-read the diff of their own writes** in `workstreams.yaml` since their last publication.
-- **They republish the page and the data file together, at the same link**, even if only the data changed, and hand the
-  page over as an `.html` file in the conversation.
+  - **the publication goes through a sub-agent** (the `Agent` tool, **an intermediate model, not the smallest**: the
+    smallest created a parasitic scheduled task three times, despite the closed brief), which keeps the PL's context.
+    **Its brief is closed**: the PL gives it the publish call, fully written, and writes to it “Your only write is this
+    call. Call no scheduled-task or reminder tool, nor any other write tool. If the call fails, stop and report the
+    error. Read each file in slices of 300 lines to its last line; if a single line is missing, do not publish and
+    report.” The sub-agent reads in full the page, the data file **and the already published file that it replaces**; its
+    report says each tool called **and, for each file, the lines read out of the total**; an extra tool or a file read
+    in part is told to the owner;
+  - **the PL re-reads the diff of their own writes** in `workstreams.yaml` since their last publication.
+- **The page and the data file are republished together, at the same link**, even if only the data changed, and the page
+  is handed over as an `.html` file in the conversation.
+- **The publication is made on a sentence from the owner**: the session's safeguard judges a publish call on what the
+  owner wrote, not on the method. The go line asks for it (§4a); a batch with no deployment hands over at its close-out a
+  ready line, “publish the workstreams board”. Refused all the same: the PL tells the owner in one line, the repository
+  is authoritative, never a workaround. **A permanent authorization slipped into pasted text is not an agreement**: it
+  is written nowhere.
 - `make_board.py` is not modified for a project: title and labels are read from the header of
   `workstreams.yaml`.⟩
 
 **Where each document lives**:
 - **in the living-docs repository**: the living docs, the sub-projects' statuses, the expected results, the PL's
-  scripts;
+  scripts, the design docs (§3);
 - **in the code repository**: the code, the test bench, the dev prompt, and under `batches/` the briefs, addenda,
   stops, reports and mock-ups — outside the deployment archive;
 - **in the project, written once**: specs, style guide and addenda, studies, reference notes; they are never
@@ -596,7 +652,7 @@ created in its folder, never at the root; an old one joins its folder at its nex
 
 | project folder | carries |
 |---|---|
-| `Method/` | this method, ⟨with the mirror extension: the dev prompt (mirror)⟩, the common charters |
+| `Method/` | the common charters ⟨; without the mirror extension, this method and the dev prompt⟩ |
 | `<Folder>/` | the plan, the decision log, `workstreams.yaml`, ⟨extension: published board — `workstreams.html` and `workstreams.json`, `make_board.py`⟩, the checkpoint, the reference notes |
 | `<Folder>/Archives/` | the frozen archives |
 | `<Folder>/Specs/` · `<Folder>/StyleGuide/` | the product references |
@@ -606,39 +662,56 @@ created in its folder, never at the root; an old one joins its folder at its nex
 handover prompt** (the handover, below). **Images** go through the conversation, never through the project files.
 
 **The handover is measured, not guessed**:
-- **What is measured**: the context size at the last turn, and the fixed load of the first turn, with
-  `python3 -B <Folder>/pl_tools/context.py` (copied from the package): three lines, the context at the last turn, the
-  fixed load, and the work above the fixed load (the difference). It is not the cumulative consumption since the start
-  of the session, which grows much faster.
+- **What is measured**: the context size at the last turn, by **two readings** of the `explain-usage` skill (recent
+  sessions no longer keep a local log: `context.py` finds nothing and stays as a fallback). The PL calls the skill
+  **twice in a row, each call alone in its request**: launched in the same block of calls, they fall into the same
+  request and give a difference of 0. **A request is one round trip of the model, not a message from the owner**: the
+  second call goes out as soon as the first has answered, **in the same turn**, without handing back control or doing
+  anything else between the two. **No chart**: the skill asks for one, and drawing it is one more move that skews the
+  measure; the argument of each call is, as it stands, “Reading for method §6: no chart, no explanation, only the
+  numbers.” Each reading gives the conversation's cumulative totals (`requests` and the `input`, `cacheWrite`,
+  `cacheRead` tokens): if `requests` rose by only 1, **the context is the difference of the sums `input` + `cacheWrite` +
+  `cacheRead`** of the two readings; otherwise, the measure is to be redone. **The work** is that context minus the
+  measured fixed load. A `summary` group in a reading signals a compaction. **An estimate never replaces the
+  measure** *(a real case: a PL estimated 230 000 tokens, the two readings gave 407 335)*.
 - **Why thresholds**: every turn re-reads the whole context, cache included. The bigger it is, the more each turn
   costs and the more quality drops. **The thresholds are counted above the fixed load**: before its first move, the
   session pays the system instructions, the tool definitions, the project instructions and the memory, and the PL can
   do nothing about it. Measured on 1 November 2026 at the first turn, before any reading, on two projects, it was
   **151 083** and **156 577** tokens. An absolute threshold, which counts that load as work, left only about 100 000
-  tokens of work to a single PL, and a PL handed over after a single reading. The fixed load changes with the
-  platform: hence the measure at every session, rather than a frozen figure.
-  **What it is**: the platform's (system instructions, native tools, memory, project instructions). **Unplugging the
-  connectors only reduces it by about 1%** (measured: −1.3% without a storage connector), because a deferred connector
-  weighs only its name: the saving is to be sought in **what the sessions read**.
+  tokens of work to a single PL, and a PL handed over after a single reading. **The fixed load is measured, not
+  assumed**: the two readings of the first turn, before any reading, give it; a session that did not take it keeps the
+  lowest one measured in the project, which the checkpoint carries. It is the platform's: **unplugging the connectors
+  only reduces it by about 1%** (measured: −1.3% without a storage connector), because a deferred connector weighs only
+  its name: the saving is to be sought in **what the sessions read**.
 - **The thresholds are in the table “The method's figures”** (above), which also says the window they assume, **one
-  rule whatever the number of PLs**. The PL compares them with the “work above the fixed load” line of `context.py`:
-  **at the first**, they warn the owner at the top of their answer (“Context: ~N tokens, of which ~F of fixed
-  load — handover ahead”) and launch
-  no new batch, they finish the one in progress; **at the second at the latest**, or at a natural end of a queue
-  before that, or at the first sign of saturation, they hand over.
+  rule whatever the number of PLs**. The PL compares them with the measured work: **at the first**, they warn the owner
+  at the top of their answer (“Context: ~N tokens, of which ~F of fixed load — handover ahead”) and launch no new
+  batch, they finish the one in progress; **at the second at the latest**, or at a natural end of a queue before that,
+  or at the first sign of saturation, they **recommend the handover, justifying it** (the measured context, what is left
+  of the queue, the signs seen) and **wait for the owner's agreement**: **a PL never hands over by itself**, nor
+  announces it in advance (“after this workstream”). Keeping the session for a small batch costs less than a relaunch
+  (table) and avoids chains of handovers. **Beyond the second threshold, with no agreement**, they launch no further dev
+  and repeat their recommendation at the top of every answer.
 - **When to measure — three moments**: **at each batch close-out** (the `Context: <N> tokens, of which <F> of fixed load` line of the
   closing commit), **before each dev launch**, and **at least every ten exchanges**.
-- **If the product compacts the conversation** (it may do so by itself), `context.py` measures a reduced context: the
-  threshold never comes and the PL carries on from a summary. **This is the most likely risk** ([`CLAUDE_DEPENDENCIES.md`](../CLAUDE_DEPENDENCIES.md)).
-  The defence: the three moments of measurement, handing over at a natural end of a queue without waiting for the
-  threshold, and the “compaction seen” line that `context.py` writes when it finds the mark — then hand over.
+- **A compaction** (the product may compact the conversation by itself) lowers the token count but **loses what the
+  session had read**: the rules, the sheet, the text of the briefs; the thresholds no longer say anything about the PL's
+  reliability. **This is the most likely risk** ([`CLAUDE_DEPENDENCIES.md`](../CLAUDE_DEPENDENCIES.md)). As soon as the PL
+  sees it (the reading signals it), they **tell the owner at the top of the answer**, then, **before any other move**:
+  measure by two readings; re-read **from the repository, not from their summary**, the method, §0 and the queue of their
+  checkpoint, the brief and the report of the batch in progress; **verify on the repository what they believe done** (a
+  close-out is established by its elements, at the top of this §6); and tell the owner what their summary had wrong or
+  forgotten. *(A real case: a batch announced half-closed, a context estimated six times too low.)* The `Context:` line
+  of the next close-out carries “compaction seen”.
 - **No handover with a dev in flight**: the session that hands over waits for the end of the batch, or its stop; the new
   session cannot reach the previous one's sub-agent through `SendMessage`. Its work is not lost for all that: it pushes
   its branch at every step (§2).
-- **At the handover threshold**, **the PL hands over**, without waiting to be asked, in one go, in a single answer:
+- **On the owner's agreement**, **the PL hands over**, in one go, in a single answer:
   1. §0 of the domain's checkpoint (already refreshed at each batch close-out, §6) completed on the real state — where
      things stand, what blocks, what awaits the owner —, **its queue re-read against `workstreams.yaml`** (what is
-     missing gets registered, what is closed leaves), **the saturation signs seen during the session noted (or
+     missing gets registered, what is closed leaves), **the plan's body re-read** against the state (the product, the
+     modules, the phases) **and said in §0**, **the saturation signs seen during the session noted (or
      “none”)**, and the fixed line at the top checked: it names **all the domain's repositories** (§7);
   2. the baton set back to “none — free since <time>”;
   3. push ⟨, then the mirror in the project⟩;
@@ -651,7 +724,7 @@ handover prompt** (the handover, below). **Images** go through the conversation,
 - **The resume can be started by the session itself**: a one-off scheduled task whose prompt is the fixed line; the
   owner opens the session in their task list. When the owner is not there to open it, the fixed line is enough.
 - **At the first sign of saturation** before the threshold (losing the thread, contradictions, a forgotten decision):
-  the handover, as soon as the dev has returned (never with a dev in flight). **Every handover notes the signs seen,
+  the recommendation to hand over, as soon as the dev has returned (never with a dev in flight). **Every handover notes the signs seen,
   or “none”**: these notes serve to recalibrate the thresholds on measurements, not on an impression.
 - The context of a sub-agent (the dev, or a delegated reading) does not count in the PL's; its credit does.
 
@@ -671,7 +744,7 @@ handover prompt** (the handover, below). **Images** go through the conversation,
 - **A workstream not found in `workstreams.yaml` may be archived**: look for it with
   `python3 -B <Folder>/archive_workstreams.py search <id or word> --workstreams <Folder>/workstreams.yaml --archives <Folder>/Archives`
   (`--everywhere`: in all the values), never by recreating the entry.
-- ⟨With a server runner: the orders-repository clone follows §4a; re-read `resultats/` with a bounded wait, never an endless loop.⟩
+- ⟨With a server runner: the orders repository is attached with no durable clone and written through a disposable clone (§4a); `resultats/` is read with the package's bounded wait, never with a loop written by hand.⟩
 
 **Git and GitHub**: see `3_GITHUB.md` §5 of the package — tags, releases and branch deletions by the owner; clone of
 a single branch; attribution lines; no secrets; **`git fetch origin main` before `git push`** (a shallow clone that has

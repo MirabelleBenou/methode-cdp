@@ -118,7 +118,12 @@ sert que tant que rien n'a été remis ni déployé.
   témoin ; registre, plan et chantiers en ajout seul ; un numéro de décision se réserve par un push ; un livrable n'a qu'un lot en vol, sa version se
   calcule quand le lot le prend (déployé à chaque lot) ou n'existe pas par lot (publié par release : méthode §2, étape 6) ; `pull` avant
   chaque écriture, un conflit se voit au `pull` au lieu de s'écraser.
-- **Le miroir au projet** (une extension, `NOYAU.md` §6 : quand une conversation sans clone doit lire les vivants) : à chaque clôture, chaque fichier modifié se recopie par l'outil du projet en envoyant le
+- **Un commit ne porte que les chemins de celui qui l'écrit** (méthode §1 bis, principe 6) : `git add` nomme ses
+  fichiers, jamais `-A`, `.` ni `commit -a`, et avant le push `git diff --cached --name-status` ne montre que eux — un `D`
+  ou un `M` hors des siens arrête tout.
+- **Le miroir au projet** (une extension, `NOYAU.md` §6 : quand une conversation sans clone doit lire les vivants) est
+  **réduit** : la fiche produit et les checkpoints, recopiés à la clôture s'ils ont changé ; la méthode, les registres et
+  les docs de design se lisent au dépôt (méthode §6). Chaque fichier se recopie par l'outil du projet en envoyant le
   fichier depuis le clone (`project_write` avec `local_path`), sous le même nom. **Jamais depuis le texte que rend
   l'outil du projet** : il rend tout en texte, sans preuve à l'octet. Un « Sync now » GitHub du projet n'est pas
   automatique — le miroir par le CdP t'évite ce geste.
@@ -138,9 +143,10 @@ sert que tant que rien n'a été remis ni déployé.
 | **Session de dev ouverte à la main** | elle peut échouer à rattacher un dépôt privé | le sous-agent du CdP hérite des dépôts de sa session |
 | **Clone d'une seule branche** | `git fetch origin main` ne crée pas `origin/main` | écrire `git fetch origin main:refs/remotes/origin/main` |
 | **Branche de lot qui suit `origin/main`** | le hook de fin de tour croit à des commits non poussés | fixer `branch.<lot>.merge` et ajouter la branche au `remote.origin.fetch` |
-| **Lignes d'attribution** | la session impose ses lignes dans les commits | sur un dépôt public, elles se voient : à savoir |
-| **Secrets** | un `.env` poussé est publié pour toujours | seul `.env.example` porte des valeurs, factices ; vérifier avant le premier push ; **activer la protection des secrets au push** (réglage du compte) — elle ne bloque que les pushes vers des dépôts **publics** ; pour un dépôt privé, la protection au push n'existe que dans une **organisation payante** (GitHub Team ou Enterprise), **un compte personnel n'a aucune option** : **le seul garde est alors le scan du banc** (porte P12 du prompt du dev) |
-| **`main` sans protection** | un force-push ou une suppression de `main` est possible | **une règle de branche** qui bloque l'un et l'autre. *Sur un compte gratuit, GitHub n'applique pas les règles de branche aux dépôts privés : les dépôts publics se protègent ; les privés gardent la règle écrite (le dev ne pousse que sa branche).* |
+| **Lignes d'attribution** | la session impose ses lignes dans les commits | **chaque partie met les siennes** (le dev les siennes, jamais celles du CdP) ; sur un dépôt public, elles se voient : à savoir |
+| **Commit qui emporte les fichiers des autres** | `git add -A` ou `commit -a` dans un dépôt partagé embarque ou supprime ce qui n'est pas à soi *(seize fichiers de deux autres domaines supprimés par un commit)* | `git add` nomme ses chemins ; `git diff --cached --name-status` avant le push (méthode §1 bis, principe 6) |
+| **Secrets** | un `.env` poussé est publié pour toujours | seul `.env.example` porte des valeurs, factices ; vérifier avant le premier push ; **activer la protection des secrets au push** (réglage du compte) — elle ne bloque que les pushes vers des dépôts **publics** ; pour un dépôt privé, la protection au push n'existe que dans une **organisation payante** (GitHub Team ou Enterprise), **pas sur un compte personnel** : **le seul garde est alors le scan du banc** (porte P12 du prompt du dev) |
+| **`main` sans protection** | un force-push ou une suppression de `main` est possible | **une règle de branche** qui bloque l'un et l'autre. *Sur un compte gratuit, GitHub ne l'applique pas aux dépôts privés ; **GitHub Pro, un abonnement personnel de quelques dollars par mois, l'applique** — c'est l'option, et ce qu'elle protège : `main` contre le force-push et la suppression. Sans elle, les dépôts publics se protègent ; les privés gardent la règle écrite (le dev ne pousse que sa branche).* |
 | **Dossier `dist/` ignoré mais suivi** | `git add` ne le prend pas | `git add -f` |
 | **Rejet HTTP 413 au push** | un push depuis un clone peu profond qui n'a pas fait `fetch` envoie l'arbre entier, que le proxy refuse pour sa taille (ce n'est pas un refus d'avance rapide) | `git fetch origin main` avant de pousser |
 | **Casse du nom de dépôt** | la session clone en minuscules | les deux marchent ; l'adresse canonique est celle de la création |

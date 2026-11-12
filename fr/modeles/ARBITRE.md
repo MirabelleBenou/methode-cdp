@@ -1,10 +1,11 @@
-# L'ARBITRE DES VIVANTS — <Projet> · v6
-### <date> · <session de coordination> · tiré du package méthode CdP v21
+# L'ARBITRE DES VIVANTS — <Projet> · v7
+### <date> · <session de coordination> · tiré du package méthode CdP v23
 
 ***L'arbitre est une action GitHub**, `.github/workflows/arbitre.yml` : chaque jour, sans session, elle lance
-`<Dossier>/arbitre.py`, commite et pousse au nom de `github-actions[bot]`, puis **échoue si elle a déposé un
-chantier nouveau** — c'est l'e-mail de GitHub qui prévient le porteur ; son résumé est dans la page du passage. Elle
-mesure, elle ne juge pas : **le jugement des documents est au contrôleur** ([CONTROLEUR.md](CONTROLEUR.md)). Ce document
+`<Dossier>/arbitre.py`, commite et pousse au nom de `github-actions[bot]`, puis **n'échoue
+que si l'arbitre est en panne** — c'est l'e-mail de GitHub qui prévient le porteur ; ses constats vont aux CdP, et le
+contrôleur en fait le point au porteur chaque semaine ; son résumé est dans la page du passage. Elle mesure, elle ne
+juge pas : **le jugement des documents est au contrôleur** ([CONTROLEUR.md](CONTROLEUR.md)). Ce document
 dit ce que le script fait, dans l'ordre ; il ne s'exécute pas, il se lit.*
 
 > **Mode d'emploi du modèle** — facultatif : utile quand plusieurs CdP écrivent les mêmes vivants ([LISEZ_MOI.md](../LISEZ_MOI.md)
@@ -25,7 +26,7 @@ dit ce que le script fait, dans l'ordre ; il ne s'exécute pas, il se lit.*
    numéro de décision (contrôle 1) ; un chantier reste en vol sans CdP, ou deux lots visent le même livrable (5 et 8) ;
    le tableau publié ne suit plus le yaml (6) ; une session oubliée garde son témoin ; le fichier des chantiers enfle
    (archivage) ; une file de checkpoint annonce comme à faire un chantier fini (9) ; un checkpoint passe son plafond (10) ; un
-   `.yaml` n'est plus du YAML valide (11). Un script n'a aucun enjeu dans un domaine, passe quand personne n'écrit, et
+   `.yaml` n'est plus du YAML valide (11) ; une session signe ses commits d'un autre modèle que prévu. Un script n'a aucun enjeu dans un domaine, passe quand personne n'écrit, et
    laisse une trace datée même quand tout va bien.
 3. **Quand en ai-je besoin ?** Mode A : jamais. Mode B : dès le premier écart ou quand les vivants grossissent. Mode C :
    dès que plusieurs CdP écrivent les mêmes vivants le même jour. Le signe : le premier numéro de décision en double, ou
@@ -36,11 +37,11 @@ dit ce que le script fait, dans l'ordre ; il ne s'exécute pas, il se lit.*
 6. **Comment l'installe-t-on ?** Copier le script et son workflow, écrire la table des domaines, amorcer le journal, lancer
    un premier passage (§4).
 7. **Ce que ça coûte** : une minute de machine par jour, un commit par jour au plus ; rien au porteur que l'e-mail
-   d'un échec ; aux CdP, lire après chaque `pull` les chantiers `pour:` qui les visent.
+   d'une panne ; aux CdP, lire après chaque `pull` les chantiers `pour:` qui les visent.
 8. **Comment lire ce qu'il produit ?** Le journal, une ligne par passage, même sans écart — **c'est la preuve qu'il a
    tourné** : date et heure · écarts · constats nouveaux · témoins · archivage · checkpoints · socle (méthode, fiche et
    checkpoints, en Ko ; il doit baisser ou se stabiliser). Un constat est un chantier `a-cadrer`, `pour:` le propriétaire,
-   à l'id `arbitre-c<n>-<clé>`.
+   à l'id `arbitre-c<n>-<clé>` (`arbitre-cm-modele-<identifiant court>` pour le modèle d'une session).
 9. **Comment juger s'il faut le garder ?** Après une semaine : le journal a-t-il une ligne par jour, les constats
    étaient-ils vrais, les CdP en ont-ils fait quelque chose, l'archivage n'a-t-il rien perdu ? **Un faux positif se
    corrige dans le script, pas au cas par cas.**
@@ -66,6 +67,13 @@ dit ce que le script fait, dans l'ordre ; il ne s'exécute pas, il se lit.*
    caractères de l'identifiant de session des lignes d'attribution des commits ; sans cette ligne, convenir d'une marque
    que chaque CdP met dans ses messages.⟩ C'est **une information** (journal, résumé), jamais un chantier. **La
    coordination est exclue** : session longue de consultation, muette des jours sans être oubliée.
+   **Le modèle des sessions** : un commit de la fenêtre de silence qui porte une ligne `Claude-Session` (celui d'une session
+   de CdP) et dont aucune ligne `Co-Authored-By` ne nomme le modèle attendu est **un constat**, un par session
+   (`arbitre-cm-modele-<identifiant court>` : la session, l'heure de son premier commit, ce que la ligne nomme),
+   adressé au coordinateur, qui le dit au porteur : la session s'arrête, il change le modèle de la conversation puis la
+   relance (méthode §6, « Le témoin »). Un commit sans `Claude-Session` (l'arbitre, le contrôleur) ou sans aucune ligne
+   `Co-Authored-By` n'est pas jugé. Le modèle attendu se règle (`--modele-attendu`, `MODELE_ATTENDU` du workflow ;
+   « Opus » par défaut ; vide, le contrôle est retiré).
 5. **Le checkpoint en retard** : un chantier du domaine passé en recette après le dernier commit de son checkpoint rejoint le
    chantier du contrôle 9 de ce domaine. **La date du passage est celle du commit qui a mis l'entrée en recette** (l'historique
    git de `chantiers.yaml`), pas `recette-le:`, que l'arbitre pose lui-même à son passage ; **sans preuve dans l'historique
@@ -81,7 +89,9 @@ dit ce que le script fait, dans l'ordre ; il ne s'exécute pas, il se lit.*
 9. **Le résumé et le code de retour** : le résumé (date, écarts, constats nouveaux avec le CdP visé, ceux déjà signalés, le
    commit) va à la page du passage ; la dernière ligne, `Commit : <message>`, est le message du commit unique que le
    workflow pousse (`git pull --rebase`, un seul nouvel essai, jamais de force). **Code 0** : rien de nouveau ; **1** : au
-   moins un chantier déposé ; **2** : un fichier manque ou un script échoue. Le workflow échoue sur 1 et 2.
+   moins un chantier déposé ; **2** : un fichier manque ou un script échoue. **Le workflow n'échoue que sur 2** (ou sur un push refusé
+   deux fois) : l'arbitre n'alerte le porteur que s'il est en panne. Un chantier déposé (1) va à son CdP, une annotation le
+   signale, et le contrôleur en fait le point au porteur chaque semaine (`CONTROLEUR.md` §1, point 9).
 
 ## §2 · À qui adresser un constat
 
@@ -116,13 +126,14 @@ dit ce que le script fait, dans l'ordre ; il ne s'exécute pas, il se lit.*
 3. **Amorcer** `Methode/ARBITRE_JOURNAL.md` (un titre et une ligne d'explication), copier ce fichier en `Methode/ARBITRE.md`.
 4. **Copier le workflow** `modeles/depot-vivants/arbitre.yml` en `.github/workflows/arbitre.yml` du dépôt des vivants et
    n'y adapter que le bloc `env:` (les chemins). Il tourne chaque jour à 5 h 42 UTC, ou à la main (« Run workflow »),
-   avec le seul droit d'écrire dans le dépôt (`contents: write`). **Sur un compte gratuit** (règles de branche :
-   `3_GITHUB.md` §5), l'action pousse sur la branche par défaut, sans règle à contourner.
+   avec le seul droit d'écrire dans le dépôt (`contents: write`). La règle de branche de
+   `3_GITHUB.md` §5 ne bloque que le force-push et la suppression : l'action pousse sur la branche par défaut, sans
+   rien à contourner.
 5. **Prévenir les CdP** qu'ils recevront des chantiers `pour:` de l'arbitre. **Le premier passage est bavard** sur un
    projet avancé : tous les chantiers ouverts que les checkpoints ne citent pas encore tombent d'un coup (un chantier par
    domaine) ; ensuite, seul le nouveau.
 6. **Lancer le premier passage à la main** (onglet Actions) ; vérifier la ligne du journal et le commit « Arbitre <date> : … ».
-7. **Les e-mails de GitHub** : le porteur laisse actives les notifications d'un workflow en échec. **L'échec est le signal** ;
+7. **Les e-mails de GitHub** : le porteur laisse actives les notifications d'un workflow en échec. **L'échec est le signal d'une panne, et seulement d'une panne** ;
    le journal fait foi, pas l'e-mail. Un passage manqué (pas de ligne) ne se rattrape pas : le suivant contrôle tout.
 
 | geste | qui | quand |

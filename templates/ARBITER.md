@@ -1,9 +1,10 @@
-# THE LIVING-DOCS ARBITER — <Project> · v6
-### <date> · <coordination session> · drawn from the PL method package v21
+# THE LIVING-DOCS ARBITER — <Project> · v7
+### <date> · <coordination session> · drawn from the PL method package v23
 
 ***The arbiter is a GitHub Action**, `.github/workflows/arbiter.yml`: every day, with no session, it runs
-`<Folder>/arbiter.py`, commits and pushes as `github-actions[bot]`, then **fails if it has filed a new workstream** — it is
-GitHub's e-mail that warns the owner; its summary is on the run's page. It measures, it does not judge: **judging the
+`<Folder>/arbiter.py`, commits and pushes as `github-actions[bot]`, then **fails only if the arbiter is down** — it is
+GitHub's e-mail that warns the owner; its findings go to the PLs, and the controller reports on them to the owner every
+week; its summary is on the run's page. It measures, it does not judge: **judging the
 documents is the controller's job** ([CONTROLLER.md](CONTROLLER.md)). This document says what the script does, in order;
 it is not executed, it is read.*
 
@@ -24,7 +25,7 @@ it is not executed, it is read.*
    (check 1); a workstream stays in flight with no PL, or two batches aim at the same deliverable (5 and 8); the
    published board no longer follows the yaml (6); a forgotten session keeps its baton; the workstreams file swells
    (archiving); a checkpoint queue announces a finished workstream as to do (9); a checkpoint passes its cap (10); a `.yaml`
-   is no longer valid YAML (11). A script has no stake in a domain, runs when nobody is writing, and leaves a dated trace
+   is no longer valid YAML (11); a session signs its commits with a model other than the expected one. A script has no stake in a domain, runs when nobody is writing, and leaves a dated trace
    even when all is well.
 3. **When do I need it?** Mode A: never. Mode B: at the first gap or when the living docs grow. Mode C: as soon as
    several PLs write the same living docs on the same day. The sign: the first duplicated decision number, or the first
@@ -34,10 +35,10 @@ it is not executed, it is read.*
 5. **What does it never do?** Correct, decide, write anywhere but in its workstreams, its log and the archiving (§3).
 6. **How is it installed?** Copy the script and its workflow, write the domain table, seed the log, run a first run (§4).
 7. **What it costs**: a minute of machine a day, one commit a day at most; nothing to the owner but the e-mail of a
-   failure; to the PLs, reading after each `pull` the `for:` workstreams aimed at them.
+   breakdown; to the PLs, reading after each `pull` the `for:` workstreams aimed at them.
 8. **How to read what it produces?** The log, one line per run, even without a gap — **it is the proof it ran**: date
    and time · gaps · new findings · batons · archiving · checkpoints · footprint (method, sheet and checkpoints, in KB;
-   it must go down or stabilize). A finding is a `to-brief` workstream, `for:` its holder, with the id `arbiter-c<n>-<key>`.
+   it must go down or stabilize). A finding is a `to-brief` workstream, `for:` its holder, with the id `arbiter-c<n>-<key>` (`arbiter-cm-model-<short id>` for a session's model).
 9. **How to judge whether to keep it?** After a week: does the log have a line per day, were the findings true, did the
    PLs do something with them, did the archiving lose nothing? **A false positive is fixed in the script, not case by
    case.**
@@ -63,6 +64,13 @@ it is not executed, it is read.*
    identifier in the commits' attribution lines; without that line, agree on a mark that each PL puts in its messages.⟩
    It is **information** (log, summary), never a workstream. **The coordination is excluded**: a long consultation
    session, silent for days without being forgotten.
+   **The sessions' model**: a commit within the silence window that carries a `Claude-Session` line (that of a PL
+   session) and none of whose `Co-Authored-By` lines names the expected model is **a finding**, one per session
+   (`arbiter-cm-model-<short id>`: the session, the time of its first commit, what the line names), addressed to the
+   coordinator, who tells the owner: the session stops, they change the conversation's model then relaunch it (method §6,
+   “The baton”). A commit without `Claude-Session` (the arbiter, the controller) or without any `Co-Authored-By` line is
+   not judged. The expected model is settable (`--expected-model`, the workflow's `EXPECTED_MODEL`; “Opus” by default;
+   empty, the check is removed).
 5. **The late checkpoint**: a workstream of the domain that became accepted after the last commit of its checkpoint joins
    that domain's check-9 workstream. **The date of the change is that of the commit that made the entry accepted** (the git
    history of `workstreams.yaml`), not `accepted-on:`, which the arbiter sets itself at its run; **without proof in the
@@ -78,7 +86,9 @@ it is not executed, it is read.*
 9. **The summary and the exit code**: the summary (date, gaps, new findings with the PL aimed at, those already reported,
    the commit) goes to the run's page; the last line, `Commit: <message>`, is the message of the single commit the workflow
    pushes (`git pull --rebase`, a single new attempt, never a force). **Code 0**: nothing new; **1**: at least one
-   workstream filed; **2**: a file is missing or a script fails. The workflow fails on 1 and 2.
+   workstream filed; **2**: a file is missing or a script fails. **The workflow fails only on 2** (or on a push refused
+   twice): the arbiter alerts the owner only if it is down. A workstream filed (1) goes to its PL, an annotation says so,
+   and the controller reports on it to the owner every week (`CONTROLLER.md` §1, point 9).
 
 ## §2 · Whom to address a finding to
 
@@ -112,13 +122,14 @@ it is not executed, it is read.*
 3. **Seed** `Method/ARBITER_LOG.md` (a title and a line of explanation), copy this file to `Method/ARBITER.md`.
 4. **Copy the workflow** `templates/living-docs-repo/arbiter.yml` to `.github/workflows/arbiter.yml` of the living-docs
    repository and adapt only the `env:` block (the paths). It runs every day at 5:42 UTC, or by hand (“Run workflow”), with
-   the sole right to write to the repository (`contents: write`). **On a free account** (branch rules:
-   `3_GITHUB.md` §5), the action pushes to the default branch, with no rule to get around.
+   the sole right to write to the repository (`contents: write`). The branch rule of
+   `3_GITHUB.md` §5 only blocks force-pushes and deletion: the action pushes to the default branch, with nothing to
+   get around.
 5. **Warn the PLs** that they will receive `for:` workstreams from the arbiter. **The first run is chatty** on an advanced
    project: every open workstream that the checkpoints do not yet cite falls at once (one workstream per domain); after
    that, only what is new.
 6. **Run the first run by hand** (Actions tab); check the log line and the commit “Arbiter <date>: …”.
-7. **GitHub's e-mails**: the owner leaves active the notifications of a failed workflow. **The failure is the signal**; the
+7. **GitHub's e-mails**: the owner leaves active the notifications of a failed workflow. **The failure is the signal of a breakdown, and only of a breakdown**; the
    log is authoritative, not the e-mail. A missed run (no line) is not made up: the next one checks everything.
 
 | gesture | who | when |

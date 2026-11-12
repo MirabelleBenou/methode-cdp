@@ -790,6 +790,81 @@ class TestTemoins(CasArbitre):
         self.assertIn("· témoins frais ·", self.lignes_de_journal()[0])
 
 
+class TestModeleDesSessions(CasArbitre):
+    """Un commit d'une session de CdP (ligne Claude-Session) signé d'un autre modèle que le modèle attendu est un constat."""
+
+    def commit(self, session: str, auteur: str | None, quand: str, avec_session: bool = True):
+        message = "Reprise\n\n"
+        if avec_session:
+            message += f"Claude-Session: https://claude.ai/code/session_01XYZ{session}\n"
+        if auteur:
+            message += f"Co-Authored-By: {auteur} <noreply@anthropic.com>"
+        self.valider(message, quand=quand)
+
+    def test_un_commit_de_session_signe_d_un_autre_modele_devient_un_constat_avec_la_session_et_l_heure(self):
+        self.commit("AbCd1234", "Claude Sonnet 5.5", "2026-03-15T01:30:00+0100")
+        self.commit("AbCd1234", "Claude Sonnet 5.5", "2026-03-15T03:00:00+0100")
+        sortie = self.arbitrer()
+        self.assertEqual(sortie.code, 1, sortie.stdout + sortie.stderr)
+        self.assertEqual(self.arbitres(), ["arbitre-cm-modele-AbCd1234"])
+        constat = self.par_id()["arbitre-cm-modele-AbCd1234"]
+        self.assertEqual(constat["pour"], "Opus-Coordination")
+        self.assertEqual(constat["statut"], "a-cadrer")
+        for attendu in ("session AbCd1234", "2 commits", "pas Opus", "Claude Sonnet 5.5", "le 2026-03-15 01:30"):
+            self.assertIn(attendu, constat["mesure"])
+        self.assertIn("1 constat nouveau", self.lignes_de_journal()[0])
+
+    def test_un_commit_sans_ligne_de_session_n_est_pas_juge(self):
+        self.commit("AbCd1234", "Claude Sonnet 5.5", "2026-03-15T01:30:00+0100", avec_session=False)
+        sortie = self.arbitrer()
+        self.assertEqual(sortie.code, 0, sortie.stdout + sortie.stderr)
+        self.assertEqual(self.arbitres(), [])
+
+    def test_un_commit_de_session_qui_nomme_le_modele_attendu_n_est_pas_un_constat(self):
+        self.commit("AbCd1234", "Claude Opus 4.7", "2026-03-15T01:30:00+0100")
+        self.commit("ZyXw9876", "claude opus", "2026-03-15T02:00:00+0100")
+        sortie = self.arbitrer()
+        self.assertEqual(sortie.code, 0, sortie.stdout + sortie.stderr)
+        self.assertEqual(self.arbitres(), [])
+
+    def test_un_commit_sans_aucune_ligne_co_authored_by_n_est_pas_juge(self):
+        self.commit("AbCd1234", None, "2026-03-15T01:30:00+0100")
+        self.assertEqual(self.arbitrer().code, 0)
+        self.assertEqual(self.arbitres(), [])
+
+    def test_un_commit_de_plus_de_24_h_n_est_pas_relu(self):
+        self.commit("AbCd1234", "Claude Sonnet 5.5", "2026-03-14T06:00:00+0100")   # 24 h 43 avant le passage
+        sortie = self.arbitrer()
+        self.assertEqual(sortie.code, 0, sortie.stdout + sortie.stderr)
+        self.assertEqual(self.arbitres(), [])
+
+    def test_un_constat_par_session_et_jamais_en_double_d_un_passage_a_l_autre(self):
+        self.commit("AbCd1234", "Claude Sonnet 5.5", "2026-03-15T01:30:00+0100")
+        self.commit("ZyXw9876", "Claude Haiku", "2026-03-15T02:30:00+0100")
+        self.assertEqual(self.arbitrer().code, 1)
+        self.assertEqual(self.arbitres(), ["arbitre-cm-modele-AbCd1234", "arbitre-cm-modele-ZyXw9876"])
+        self.valider("Arbitre", quand="2026-03-15T06:50:00+0100")
+        sortie = self.arbitrer(date="2026-03-15 07:00")
+        self.assertEqual(sortie.code, 0, sortie.stdout + sortie.stderr)
+        self.assertEqual(len(self.arbitres()), 2)
+
+    def test_le_modele_attendu_se_regle_et_une_valeur_vide_retire_le_controle(self):
+        self.commit("AbCd1234", "Claude Opus 4.7", "2026-03-15T01:30:00+0100")
+        sortie = self.arbitrer("--modele-attendu", "Sonnet")
+        self.assertEqual(sortie.code, 1, sortie.stdout + sortie.stderr)
+        self.assertEqual(self.arbitres(), ["arbitre-cm-modele-AbCd1234"])
+        self.assertIn("pas Sonnet", self.par_id()["arbitre-cm-modele-AbCd1234"]["mesure"])
+        self.git("checkout", "-q", "--", "Dossier", "Methode/ARBITRE_JOURNAL.md")
+        sortie = self.arbitrer("--modele-attendu", "")
+        self.assertEqual(sortie.code, 0, sortie.stdout + sortie.stderr)
+        self.assertEqual(self.arbitres(), [])
+
+    def test_la_docstring_decrit_le_controle_et_l_option(self):
+        doc = charger(ARBITRE, "arbitre_doc_modele").__doc__
+        for attendu in ("--modele-attendu", "arbitre-cm-modele-<identifiant court>", "Claude-Session", "Co-Authored-By"):
+            self.assertIn(attendu, doc)
+
+
 LIVRE = "2026-03-12T10:00:00+0100"   # le commit qui passe l'entrée en recette
 
 
@@ -1220,6 +1295,19 @@ class TestWorkflow(unittest.TestCase):
         self.assertIn('if [ -n "$REGISTRE_DEPUIS" ]; then args+=(--registre-depuis "$REGISTRE_DEPUIS"); fi', texte)
         self.assertLess(texte.index("  FICHE:"), texte.index("  REGISTRE_DEPUIS:"))
         self.assertLess(texte.index("  REGISTRE_DEPUIS:"), texte.index("jobs:"))
+
+    def test_l_action_n_echoue_que_si_l_arbitre_est_en_panne(self):
+        texte = self.texte()
+        self.assertIn("            0) ;;\n            1) echo \"::notice::", texte)
+        self.assertIn("*)\n              echo \"::error::L'arbitre est en panne (code 2", texte)
+        self.assertNotIn("échec si le script a rendu 1 ou 2", texte)
+        corps = texte[texte.index("Résumé, et échec si l'arbitre est en panne"):]
+        self.assertEqual(corps.count("exit 1"), 1, "seul le code 2 fait échouer l'action")
+
+    def test_le_modele_attendu_est_une_variable_du_workflow_passee_au_script(self):
+        texte = self.texte()
+        self.assertRegex(texte, r"(?m)^  MODELE_ATTENDU: Opus$")
+        self.assertIn('args+=(--modele-attendu "$MODELE_ATTENDU")', texte)
 
     def test_chaque_chemin_a_sa_variable_en_tete_du_fichier(self):
         texte = self.texte()

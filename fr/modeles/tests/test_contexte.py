@@ -87,6 +87,26 @@ class TestRobustesse(CasContexte):
     def test_aucun_journal(self):
         self.assertUneLigne(self.contexte(), "aucun journal")
 
+    def test_sans_journal_le_message_nomme_les_dossiers_cherches_et_renvoie_aux_deux_releves(self):
+        racine = self.home / ".claude" / "projects"
+        absent = self.contexte()
+        self.assertUneLigne(absent, f"{racine}/*/ (dossier absent)")
+        for attendu in ("explain-usage", "deux relevés", "méthode §6"):
+            self.assertIn(attendu, absent.stderr)
+        (racine / "projet-a").mkdir(parents=True)
+        (racine / "projet-b" / "subagents").mkdir(parents=True)
+        self.journal("projet-b/subagents/agent.jsonl", usage(1, 1, 1))
+        present = self.contexte()
+        self.assertUneLigne(present, "aucun journal trouvé ; dossiers cherchés : ")
+        for attendu in (f"{racine}/*/", "2 sous-dossier(s) : projet-a, projet-b", "subagents", "deux relevés"):
+            self.assertIn(attendu, present.stderr)
+
+    def test_un_journal_sans_usage_renvoie_aussi_aux_deux_releves(self):
+        self.journal("p/session.jsonl", {"type": "user"})
+        sortie = self.contexte()
+        self.assertUneLigne(sortie, "aucune ligne usage")
+        self.assertIn("explain-usage", sortie.stderr)
+
     def test_dossier_projects_vide(self):
         (self.home / ".claude" / "projects" / "p").mkdir(parents=True)
         self.assertUneLigne(self.contexte(), "aucun journal")
