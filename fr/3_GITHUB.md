@@ -44,13 +44,14 @@ prend par le push, comme un numéro de décision.
 ├── banc/                      ← export-ignore : l'outillage de mesure, son README d'abord
 ├── PROMPT_DEV_<P>.md          ← export-ignore : la commande permanente du dev
 ├── lots/                      ← export-ignore
-│   └── v<X.Y>/            ← ou <nom du lot>/ pour un livrable publié par release (sans version par lot)
+│   └── v<X.Y>/            ← ou <nom du lot>/ pour un livrable publié par release (sans version de release par lot)
 │       ├── CADRAGE.md         ← le CdP, un seul commit sur la branche du lot
 │       ├── ADDENDUM_<n>.md    ← le CdP, pour lever un arrêt ou un écart, avant la remise
 │       ├── ARRET_<n>.md       ← le dev, avant de s'arrêter
 │       ├── MAQUETTE_<n>.md    ← le dev, avant de s'arrêter sur une maquette demandée (une ligne par image, l'empreinte du code rendu)
 │       ├── RAPPORT_DEV.md     ← le dev, après le commit de livraison
 │       └── maquette/          ← la maquette du CdP, ou les images que le dev rend et que le CdP montre
+├── .github/workflows/release.yml, outils/release.py  ← export-ignore : l'action de release (livrable publié par release)
 ├── .gitattributes             ← export-ignore de lui-même aussi
 └── .gitignore
 ```
@@ -62,6 +63,8 @@ banc/               export-ignore
 lots/               export-ignore
 PROMPT_DEV_*.md     export-ignore
 .gitattributes      export-ignore
+.github/            export-ignore
+outils/release.py   export-ignore
 ```
 
 **L'archive de déploiement est `git archive` du commit de livraison** : `banc/`, `lots/` et le prompt n'y entrent pas.
@@ -82,7 +85,8 @@ lot/vX.Y ●─ CADRAGE ─ … travail … ─ LIVRAISON ─ RAPPORT
 
 1. **Le CdP crée `lot/v<X.Y>` depuis la tête de `main`** (pour le correctif d'une version remise : depuis la tête de la branche de ce lot) et y pousse **un seul commit** : `lots/v<X.Y>/CADRAGE.md` (et
    sa maquette s'il y en a une). Le cadrage nomme le commit de base (la tête de `main`, ou celle de la branche du lot remis) et sa branche. *Un livrable publié par release
-   n'a pas de version par lot : la branche est `lot/<nom du lot>` et le dossier `lots/<nom du lot>/`.*
+   n'a pas de version de release par lot (hors son numéro de dev, méthode §2, étape 6) : la branche est `lot/<nom du lot>` et le dossier
+   `lots/<nom du lot>/`.*
 2. **Le CdP lance le dev en sous-agent** ([`modeles/COMMANDE_DEV.md`](modeles/COMMANDE_DEV.md)) : modèle et effort du cadrage, clone dans un dossier
    à part (`/home/claude/dev_<lot>/`, jamais aux chemins des copies du CdP), rien d'autre en contexte ; les conditions
    durables sont au prompt du dev, et **le dev ne parle qu'au CdP** ; **il pousse sa branche à chaque étape**. *Repli : une ligne que tu colles dans une conversation
@@ -97,11 +101,11 @@ lot/vX.Y ●─ CADRAGE ─ … travail … ─ LIVRAISON ─ RAPPORT
    rendus. Il te remet le livrable sous son nom exact, avec son sha256.
 6. **Après ta validation en production** : `git push origin lot/v<X.Y>:main` — **avance rapide, jamais `--force`**.
    Puis la clôture des vivants, un commit « Lot v<X.Y> clos » au dépôt des vivants ⟨, le miroir au projet⟩. *(Un livrable
-   publié par release n'a ni version ni validation en production par lot : la fusion suit la réception, et la release se
+   publié par release n'a ni version de release (hors son numéro de dev) ni validation en production par lot : la fusion suit la réception, et la release se
    fait à ta demande.)*
 
 **Une livraison = un nouveau numéro** (livrable déployé à chaque lot ; un livrable publié par release ne porte pas de
-version par lot) : un correctif ou des retours d'essai après une remise font un lot de la version suivante (la règle et son pourquoi : [`modeles/METHODE.md`](modeles/METHODE.md) §2, étape 6), sur sa propre branche **partie de celle du lot remis** (le cadrage la nomme comme base ; le script `release` du dev y donne la version suivante), un commit et un rapport chacun. L'addendum sous la même version ne
+version de release par lot, hors son numéro de dev) : un correctif ou des retours d'essai après une remise font un lot de la version suivante (la règle et son pourquoi : [`modeles/METHODE.md`](modeles/METHODE.md) §2, étape 6), sur sa propre branche **partie de celle du lot remis** (le cadrage la nomme comme base ; le script `release` du dev y donne la version suivante), un commit et un rapport chacun. L'addendum sous la même version ne
 sert que tant que rien n'a été remis ni déployé.
 
 ---
@@ -116,15 +120,17 @@ sert que tant que rien n'a été remis ni déployé.
   ce qui s'applique dans chaque cas.
 - **Plusieurs CdP peuvent partager les vivants**, un par domaine (méthode §1 bis) : chacun son checkpoint et son
   témoin ; registre, plan et chantiers en ajout seul ; un numéro de décision se réserve par un push ; un livrable n'a qu'un lot en vol, sa version se
-  calcule quand le lot le prend (déployé à chaque lot) ou n'existe pas par lot (publié par release : méthode §2, étape 6) ; `pull` avant
-  chaque écriture, un conflit se voit au `pull` au lieu de s'écraser.
+  calcule quand le lot le prend (déployé à chaque lot) ou n'existe pas par lot (publié par release : méthode §2, étape 6) ;
+  **prendre un livrable se vérifie avant et après le push** (méthode §1 bis) ; `pull` avant chaque écriture, un conflit se
+  voit au `pull` au lieu de s'écraser.
 - **Un commit ne porte que les chemins de celui qui l'écrit** (méthode §1 bis, principe 6) : `git add` nomme ses
   fichiers, jamais `-A`, `.` ni `commit -a`, et avant le push `git diff --cached --name-status` ne montre que eux — un `D`
   ou un `M` hors des siens arrête tout.
 - **Le miroir au projet** (une extension, `NOYAU.md` §6 : quand une conversation sans clone doit lire les vivants) est
   **réduit** : la fiche produit et les checkpoints, recopiés à la clôture s'ils ont changé ; la méthode, les registres et
   les docs de design se lisent au dépôt (méthode §6). Chaque fichier se recopie par l'outil du projet en envoyant le
-  fichier depuis le clone (`project_write` avec `local_path`), sous le même nom. **Jamais depuis le texte que rend
+  fichier depuis le clone (`project_write` avec `local_path`), sous le même nom, **après l'avoir lu au même chemin** :
+  l'outil refuse de remplacer un document que la conversation n'a pas lu (méthode §6). **Jamais depuis le texte que rend
   l'outil du projet** : il rend tout en texte, sans preuve à l'octet. Un « Sync now » GitHub du projet n'est pas
   automatique — le miroir par le CdP t'évite ce geste.
 - Il dit dans sa réponse ce qu'il a écrit : dépôt, commit, chemin.
@@ -135,8 +141,8 @@ sert que tant que rien n'a été remis ni déployé.
 
 | piège | ce qui se passe | la parade |
 |---|---|---|
-| **Tags et releases** | le push d'un tag coupe, l'API répond 403 | **tu les poses sur GitHub**, avec le texte que te donne le CdP |
-| **Suppression de branche** | refus 403 | tu supprimes les branches fusionnées ; le checkpoint les liste |
+| **Tags et releases** | le push d'un tag coupe, l'API répond 403 ; une branche, elle, passe | **l'action de release du dépôt** les pose : sur ta ligne `go release <TAG> <commit court>`, le CdP pousse `release/<TAG>`, l'action contrôle puis publie (méthode §2, étape 6 ; modèle `modeles/depot-app/`) ; une release publiée ne se modifie que sur GitHub, par toi |
+| **Suppression de branche** | refus 403 | **une fois l'action de ménage outillée** (un lot court par dépôt : une action planifiée qui supprime chaque branche finie — fusionnée, ou release publiée — au bout d'une semaine, jamais `main` ni une branche protégée), **aucune suppression ne se demande au porteur** et aucun checkpoint n'en liste ; une branche gardée « non fusionnée » reste, sans gêne, sauf si elle bloque un lot. **Tant qu'elle ne l'est pas**, les branches finies se suppriment par toi, à la main, en lot. |
 | **Création de dépôt** | impossible depuis une session | tu crées le dépôt vide ; la session le rattache |
 | **Un dépôt par session** | chaque session rattache ses dépôts (`add_repo`) | un clone à la fois, délai de commande généreux |
 | **Rattachement non demandé** | le garde-fou d'une session refuse un dépôt que tu n'as pas demandé en toutes lettres | **la ligne fixe d'un domaine nomme tous ses dépôts**, en accès push : la ligne que tu colles vaut la demande ; un dépôt de plus en route, la session te le demande en une ligne prête (« dis-moi « rattache X » ») |
@@ -176,9 +182,13 @@ CdP n'écrit pas le livré » s'applique au code, pas à la documentation, que l
   gros fichier de build.
 - Après ta validation : avance rapide de `main` public (à l'octet de l'archive reçue) ; **la release se fait à ta
   demande** : le CdP fixe le numéro par la règle du `CHANGELOG`, renomme la section « Unreleased », refait les paquets
-  et ce que sert GitHub Pages, puis **tu poses le tag et la release**.
+  et ce que sert GitHub Pages, puis la publie par l'action du dépôt, sur ta ligne de go (§5).
 - **Le CdP relit chaque diff poussé au public** : aucun prénom, aucun profil, aucune référence à la méthode, au registre
   ou à un autre projet. Les lignes d'attribution des commits, imposées par la session, s'y voient.
+- **Ce qui entoure l'arbre d'un dépôt public est public comme lui** : messages de commit, noms de branche et d'étiquette,
+  notes de release, journaux d'action — mêmes règles que l'arbre (aucun nom réel, aucune donnée de production, aucun
+  secret, rien du dépôt des lots ni des vivants : ni numéro de décision, ni identifiant d'ordre). Le cadrage d'un lot pour
+  un dépôt public donne le message du commit de livraison.
 
 **C · Plusieurs sous-projets** : un seul dépôt des vivants, un dossier par sous-projet, un seul registre et un seul
 `chantiers.yaml` (un champ `module`), un statut par sous-projet ; un dépôt de code par livrable déployé à part.

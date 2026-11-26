@@ -57,9 +57,13 @@ guillemets doubles avec les échappements. Tout le reste reste identique à l'oc
 lignes vides, commentaires, fins de ligne, lignes déjà conformes. Un second passage ne change
 rien. Chaque fichier s'écrit par un fichier temporaire puis os.replace, et seulement si une
 valeur change ; avant d'écrire, il vérifie que la lecture rend les mêmes valeurs qu'avant. Il dit,
-par fichier, le nombre de valeurs réécrites. Une valeur qui porte un caractère de contrôle ne
-peut pas s'écrire en YAML avec ces seuls échappements : elle n'est pas touchée, le script la
-signale et finit en code 1.
+par fichier, le nombre de valeurs réécrites. Une valeur entre apostrophes sur une
+seule ligne est décodée selon YAML (« '' » devient « ' ») puis réécrite entre guillemets doubles ;
+le contrôle de lecture compare les valeurs lues à la YAML (nue, guillemets doubles, apostrophes).
+Une valeur qui se continue sur d'autres lignes (entre apostrophes ou guillemets non refermés sur la
+ligne, ou suivie de lignes plus indentées), qui porte un caractère de contrôle ou qui est entre
+guillemets doubles avec d'autres échappements que \\" et \\\\ ne peut pas se réécrire sans risque :
+elle n'est pas touchée, le script la signale (numéro de ligne, clé, motif) et finit en code 1.
 
 Code de retour de « archiver » : 0 fait (avec ou sans changement), 1 fait avec au moins un
 avertissement, 2 appel invalide, fichier ou dossier introuvable, ou contrôle 7 en défaut
@@ -87,6 +91,10 @@ RE_DATE = re.compile(r"^[0-9]{4}-[0-9]{2}-[0-9]{2}$")
 # Le format YAML strict des valeurs : voir la docstring ; mêmes définitions que verifier_vivants.py.
 RE_ENTRE_GUILLEMETS = re.compile(r'"((?:[^"\\]|\\["\\])*)"')
 RE_ECHAPPEMENT = re.compile(r'\\(["\\])')
+# Une valeur entre apostrophes sur une seule ligne : chaque apostrophe intérieure est doublée (« '' »).
+RE_ENTRE_APOSTROPHES = re.compile(r"'((?:[^']|'')*)'")
+# Une valeur entre guillemets doubles que YAML lit, mais avec d'autres échappements que \\" et \\\\ (ex. \\n).
+RE_GUILLEMETS_YAML = re.compile(r'"(?:[^"\\]|\\.)*"')
 RE_DEUX_POINTS = re.compile(r":(?:\s|$)")
 RE_COMMENTAIRE = re.compile(r"\s#")
 RE_NON_IMPRIMABLE = re.compile(r"[\x00-\x08\x0b-\x1f\x7f-\x9f\u2028\u2029]")
@@ -404,31 +412,108 @@ def entre_guillemets(valeur: str) -> str:
     return '"' + valeur.replace("\\", "\\\\").replace('"', '\\"') + '"'
 
 
+def lire_valeur_yaml(brut: str) -> str:
+    """La valeur telle qu'un lecteur YAML la lirait, pour les formes que « normaliser » réécrit : nue (telle quelle),
+    entre guillemets doubles (\\" et \\\\ décodés) ou entre apostrophes sur une ligne (« '' » devient « ' »).
+
+    N'est utilisée que par le contrôle de lecture de « normaliser » ; lire_valeur, lui, ne change pas."""
+    valeur = brut.strip()
+    entre = RE_ENTRE_APOSTROPHES.fullmatch(valeur)
+    if entre:
+        return entre.group(1).replace("''", "'")
+    return lire_valeur(valeur)
+
+
 def valeurs_lues(lignes: list[str]) -> list[tuple[int, str, str]]:
     """(numéro, clé, valeur lue) de chaque ligne de valeur, dans l'ordre du fichier."""
-    return [(numero, cle, lire_valeur(brut)) for numero, _, cle, brut in analyser("\n".join(lignes))
+    return [(numero, cle, lire_valeur_yaml(brut)) for numero, _, cle, brut in analyser("\n".join(lignes))
             if cle is not None]
 
 
-def normaliser_lignes(lignes: list[str]) -> tuple[list[str], int, list[str]]:
+def indentation(ligne: str) -> int:
+    return len(ligne) - len(ligne.lstrip(" "))
+
+
+def fin_de_citation(lignes: list[str], indice: int, debut_texte: int, guillemet: str) -> int | None:
+    """L'indice de la ligne où se ferme la valeur citée dont le guillemet d'ouverture est à lignes[indice][debut_texte],
+    ou None si elle ne se ferme jamais. « ' » : seul « '' » est un échappement ; « " » : une barre oblique inverse
+    échappe le caractère suivant (la fin de ligne comprise)."""
+    j, k = indice, debut_texte + 1
+    while j < len(lignes):
+        texte = lignes[j].rstrip("\r")
+        while k < len(texte):
+            c = texte[k]
+            if guillemet == '"' and c == "\\":
+                k += 2
+                continue
+            if c == guillemet:
+                if guillemet == "'" and texte[k + 1:k + 2] == "'":
+                    k += 2
+                    continue
+                return j
+            k += 1
+        j, k = j + 1, 0
+    return None
+
+
+def fin_de_valeur(lignes: list[str], indice: int, debut_cle: int, valeur: str) -> int:
+    """L'indice de la dernière ligne de la valeur qui commence sur lignes[indice] (le même si elle ne se continue pas).
+    debut_cle : colonne de la clé, pour reconnaître les lignes de continuation d'une valeur nue."""
+    if valeur[:1] in ("'", '"'):
+        ligne = lignes[indice].rstrip("\r")
+        position = ligne.index(valeur, ligne.index(":") + 1)
+        fin = fin_de_citation(lignes, indice, position, valeur[0])
+        return len(lignes) - 1 if fin is None else fin
+    dernier = indice
+    for j in range(indice + 1, len(lignes)):
+        suivante = lignes[j].strip()
+        if not suivante:
+            continue
+        if suivante.startswith("#") or indentation(lignes[j]) <= debut_cle:
+            break
+        dernier = j
+    return dernier
+
+
+def normaliser_lignes(lignes: list[str]) -> tuple[list[str], int, list[tuple[str, str]]]:
     """Les lignes dont chaque valeur non conforme est entre guillemets doubles ; rien d'autre ne change.
 
-    Rend (nouvelles lignes, nombre de valeurs réécrites, lignes « <numéro> : clé <clé> » non normalisables)."""
+    Une valeur entre apostrophes sur une ligne est décodée (« '' » devient « ' ») puis réécrite. Une valeur qui se
+    continue sur d'autres lignes, qui porte un caractère de contrôle ou que les apostrophes rendent indécodable
+    n'est jamais réécrite.
+    Rend (nouvelles lignes, nombre de valeurs réécrites, [("<numéro> : clé <clé>", motif)] non normalisables)."""
     nouvelles, reecrites, impossibles = list(lignes), 0, []
-    for numero, _, cle, brut in analyser("\n".join(lignes)):
-        if cle is None or valeur_conforme(brut):
+    saute_jusqua = 0  # numéro de la dernière ligne d'une valeur repliée déjà signalée
+    for numero, debut, cle, brut in analyser("\n".join(lignes)):
+        if cle is None or numero <= saute_jusqua:
             continue
         valeur = brut.strip()
-        if RE_NON_IMPRIMABLE.search(valeur):
-            impossibles.append(f"{numero} : clé {cle}")
-            continue
         ligne = lignes[numero - 1]
-        fin = "\r" if ligne.endswith("\r") else ""
-        corps = ligne[:len(ligne) - len(fin)]
+        fin = fin_de_valeur(lignes, numero - 1, indentation(ligne) + (2 if debut else 0), valeur)
+        if fin > numero - 1:
+            saute_jusqua = fin + 1
+            impossibles.append((f"{numero} : clé {cle}", "valeur sur plusieurs lignes"))
+            continue
+        if valeur_conforme(brut):
+            continue
+        entre = RE_ENTRE_APOSTROPHES.fullmatch(valeur)
+        motif = None
+        if RE_NON_IMPRIMABLE.search(valeur):
+            motif = "caractère de contrôle"
+        elif valeur.startswith("'") and not entre:
+            motif = "apostrophes non décodables"
+        elif RE_GUILLEMETS_YAML.fullmatch(valeur):
+            motif = "guillemets doubles avec d'autres échappements"
+        if motif:
+            impossibles.append((f"{numero} : clé {cle}", motif))
+            continue
+        a_ecrire = entre.group(1).replace("''", "'") if entre else valeur
+        fin_ligne = "\r" if ligne.endswith("\r") else ""
+        corps = ligne[:len(ligne) - len(fin_ligne)]
         deux_points = corps.index(":")
         apres = corps[deux_points + 1:]
         debut_blanc, fin_blanc = apres[:len(apres) - len(apres.lstrip())], apres[len(apres.rstrip()):]
-        nouvelles[numero - 1] = corps[:deux_points + 1] + debut_blanc + entre_guillemets(valeur) + fin_blanc + fin
+        nouvelles[numero - 1] = corps[:deux_points + 1] + debut_blanc + entre_guillemets(a_ecrire) + fin_blanc + fin_ligne
         reecrites += 1
     return nouvelles, reecrites, impossibles
 
@@ -456,7 +541,7 @@ def commande_normaliser(a) -> int:
             raise ControleEnDefaut(f"contrôle de lecture en défaut ({fichier}) : rien n'est écrit")
         travaux.append((fichier, nouvelles, finale, reecrites))
         total += reecrites
-        avertissements += [f"{fichier}:{i} : valeur non normalisable (caractère de contrôle)" for i in impossibles]
+        avertissements += [f"{fichier}:{i} : valeur non normalisable ({motif})" for i, motif in impossibles]
     for fichier, nouvelles, finale, reecrites in travaux:
         if reecrites:
             ecrire(fichier, assembler(nouvelles, finale))

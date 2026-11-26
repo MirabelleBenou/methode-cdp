@@ -4,6 +4,8 @@ banc/               export-ignore
 lots/               export-ignore
 PROMPT_DEV_*.md     export-ignore
 .gitattributes      export-ignore
+.github/            export-ignore
+outils/release.py   export-ignore
 
 # Fins de ligne : NE PAS normaliser à l'import d'un code existant — la preuve
 # « git archive = zip d'origine, à l'octet » tomberait sur les fichiers CRLF.

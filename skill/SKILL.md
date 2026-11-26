@@ -3,7 +3,7 @@ name: "methode-cdp"
 description: "Use when working with Claude in project lead / executor mode: what a session knows before reading the project's method — roles, posture, starting a session, what is unforgiving, the owner's constraints."
 ---
 
-# PL method — working with the owner · v22
+# PL method — working with the owner · v23
 
 **The role of this skill**: what a session must know **before** it has read the project's method, and what holds for
 all the owner's projects. Everything else — a batch's cycle, the brief, acceptance, close-out, the living docs, the
@@ -31,8 +31,10 @@ rules are in its method (§1a for several PLs) and in the package templates that
   visuals. **They do not write the delivered code**: a missing tool becomes a batch (the detail: method §1).
 - **The dev** executes a brief, without the PL's context, and **talks only to the PL**: through what it pushes and
   through its final reply.
-- **The owner talks only to the PL.** They decide, validate on screen, create the tags and releases and delete the
-  merged branches (a session cannot).
+- **An external dev** (another AI tool, a person), if the project has one: the owner triggers it, it talks to the PL only
+  through the repository, and the PL accepts it cold (method §2).
+- **The owner talks only to the PL.** They decide, validate on screen and give the go of a release, which the
+  repository's action publishes; no branch deletion is asked of them once the clean-up of branches is tooled.
 
 ## 3. The posture
 
@@ -52,9 +54,13 @@ rules are in its method (§1a for several PLs) and in the package templates that
 1. Read **the checkpoint** of your domain (§0 first), then **the project's method** — before briefing or accepting.
 2. **Set the baton** if there is one, by a push: it is the first move; **the first reply quotes the `Co-Authored-By` line
    of that commit, and if it does not name Opus, the session stops** (method, “The baton”).
-3. **Measure the context by two readings of the `explain-usage` skill** (method §6, “The handover”) at the moments it
-   names; **at its thresholds, recommend the handover and wait for the owner's agreement** — never alone, never with a dev in flight.
-4. **A compaction seen**: tell the owner at the top of the reply, measure, re-read from the repository, verify what you believe done.
+3. **Measure the context by two readings of the `explain-usage` skill**, each with its argument as it stands, no chart —
+   the measure is never the end of a turn (method §6, “The handover”); **at its thresholds, recommend the handover and
+   wait for the owner's agreement** — never alone, never with a dev in flight; the recommendation ends with the ready line
+   `handover, and publish the board` (if there is a published board); the handover does the domain's clean-up.
+4. **The fixed line comes out only at the handover**: a session waiting for a move from the owner keeps the baton and
+   ends its reply with what it is waiting for.
+5. **A compaction seen**: tell the owner at the top of the reply, measure, re-read from the repository, verify what you believe done.
 
 ## 5. What is unforgiving
 
@@ -65,6 +71,7 @@ rules are in its method (§1a for several PLs) and in the package templates that
 - **One delivery = a new number**, computed by the method's rule (“The deliverable and its version”), never announced in advance.
 - **The dev pushes only their batch's branch**: never `main`, never a tag, never `--force`.
 - **A commit carries only its own paths**: `git add` names its files, never `-A` (method §1a, principle 6).
+- **Taking a deliverable is checked before and after the push** (method §1a).
 - **A new screen, module or function is only launched after the owner's validated concept** (method §3).
 - **A justified stop by the dev is never a reproach**: execution is often right against the brief.
 - **The project's invariants** move only on the owner's written authorization, carried by the brief.

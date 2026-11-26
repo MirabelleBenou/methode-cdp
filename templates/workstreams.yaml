@@ -32,11 +32,14 @@
 #   waits      : ⟨several PLs⟩ the id of the batch in flight this suspended batch waits for (same deliverable or same resource)
 #   resource   : ⟨several PLs⟩ a shared resource occupied during the flight (the owner's machine, a game…); one batch in flight per resource
 #   version    : computed when the batch takes the deliverable (the rule of the method §2, step 6, never `main` plus one),
-#                announced in the brief — only for a deliverable deployed per batch; a batch of a
-#                deliverable published by release has no `version:` (it completes the “Unreleased” section of the
-#                CHANGELOG; the release is made at the owner's request)
+#                announced in the brief; a batch of a deliverable published by release has no release version (it
+#                completes the “Unreleased” section of the CHANGELOG; the release is made at the owner's request): its
+#                `version:` carries only its dev number, if it is served before the release (method §2, step 6)
 #   for        : ⟨several PLs⟩ the PL a workstream from another domain is addressed to, read after every pull
 #   touches    : ⟨several PLs⟩ the files or modules of another domain the batch will touch
+#   group      : the workstreams done in a single batch (or in series, if the group says so): “<group id> — <what it
+#                brings together>”; a PL who briefs a workstream of a group takes the whole group, or says why they split it
+#                (method §6, “The queue”)
 #   cost       : what it will cost (upcoming); once delivered, the batch's cost is in the plan's version log, not here
 #   done       : at close-out, one line: the date and the version (or the batch's name) — the batch's detail (dev,
 #                duration, stops, acceptance, fingerprint) is written once, in the plan's version log (method §6)
@@ -76,6 +79,7 @@
   cost: not measured — to analyze at the brief
   basis: <the owner's request, in their own words>
   refs: D1
+  group: "<first-group> — <what it brings together>: one batch"
 
 # ─────────────────────────────── Debts ──────────────────────────────────────
 #

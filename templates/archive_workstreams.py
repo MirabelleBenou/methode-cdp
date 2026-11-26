@@ -56,8 +56,13 @@ the escapes. Everything else stays identical to the byte: order, empty lines, co
 endings, lines that conform as they are. A second run changes nothing. Each file is written
 through a temporary file then os.replace, and only if a value changes; before writing, it
 checks that the reading gives the same values as before. It says, per file, the number of
-values rewritten. A value that carries a control character cannot be written in YAML with
-these escapes alone: it is not touched, the script reports it and ends with code 1.
+values rewritten. A value between single quotes on a single line is decoded as YAML does
+("''" becomes "'") then rewritten between double quotes; the reading check compares the values
+read as YAML reads them (plain, double quotes, single quotes). A value that continues on other
+lines (single or double quotes not closed on the line, or followed by more indented lines), that
+carries a control character or that is between double quotes with escapes other than \\" and
+\\\\ cannot be rewritten safely: it is not touched, the script reports it (line number, key,
+reason) and ends with code 1.
 
 Exit code of "archive": 0 done (with or without change), 1 done with at least one
 warning, 2 invalid call, file or folder not found, or check 7 failing
@@ -85,6 +90,10 @@ RE_DATE = re.compile(r"^[0-9]{4}-[0-9]{2}-[0-9]{2}$")
 # The strict YAML format of the values: see the docstring; same definitions as check_living_docs.py.
 RE_QUOTED = re.compile(r'"((?:[^"\\]|\\["\\])*)"')
 RE_ESCAPE = re.compile(r'\\(["\\])')
+# A value between single quotes on a single line: each inner single quote is doubled ("''").
+RE_SINGLE_QUOTED = re.compile(r"'((?:[^']|'')*)'")
+# A value between double quotes that YAML reads, but with escapes other than \\" and \\\\ (e.g. \\n).
+RE_YAML_DOUBLE_QUOTED = re.compile(r'"(?:[^"\\]|\\.)*"')
 RE_COLON = re.compile(r":(?:\s|$)")
 RE_COMMENT = re.compile(r"\s#")
 RE_NON_PRINTABLE = re.compile(r"[\x00-\x08\x0b-\x1f\x7f-\x9f\u2028\u2029]")
@@ -402,31 +411,107 @@ def quoted(value: str) -> str:
     return '"' + value.replace("\\", "\\\\").replace('"', '\\"') + '"'
 
 
+def read_yaml_value(raw: str) -> str:
+    """The value as a YAML reader would read it, for the forms that "normalize" rewrites: plain (as it is),
+    between double quotes (\\" and \\\\ decoded) or between single quotes on one line ("''" becomes "'").
+
+    Used only by the reading check of "normalize"; read_value itself does not change."""
+    value = raw.strip()
+    quoted_match = RE_SINGLE_QUOTED.fullmatch(value)
+    if quoted_match:
+        return quoted_match.group(1).replace("''", "'")
+    return read_value(value)
+
+
 def values_read(lines: list[str]) -> list[tuple[int, str, str]]:
     """(number, key, value read) of each value line, in file order."""
-    return [(number, key, read_value(raw)) for number, _, key, raw in analyse("\n".join(lines))
+    return [(number, key, read_yaml_value(raw)) for number, _, key, raw in analyse("\n".join(lines))
             if key is not None]
 
 
-def normalize_lines(lines: list[str]) -> tuple[list[str], int, list[str]]:
+def indentation(line: str) -> int:
+    return len(line) - len(line.lstrip(" "))
+
+
+def end_of_quote(lines: list[str], index: int, text_start: int, quote: str) -> int | None:
+    """The index of the line where the quoted value whose opening quote is at lines[index][text_start] closes, or
+    None if it never closes. "'": only "''" is an escape; '"': a backslash escapes the next character (the end of
+    line included)."""
+    j, k = index, text_start + 1
+    while j < len(lines):
+        text = lines[j].rstrip("\r")
+        while k < len(text):
+            c = text[k]
+            if quote == '"' and c == "\\":
+                k += 2
+                continue
+            if c == quote:
+                if quote == "'" and text[k + 1:k + 2] == "'":
+                    k += 2
+                    continue
+                return j
+            k += 1
+        j, k = j + 1, 0
+    return None
+
+
+def end_of_value(lines: list[str], index: int, key_start: int, value: str) -> int:
+    """The index of the last line of the value that starts on lines[index] (the same if it does not continue).
+    key_start: column of the key, to recognise the continuation lines of a plain value."""
+    if value[:1] in ("'", '"'):
+        line = lines[index].rstrip("\r")
+        position = line.index(value, line.index(":") + 1)
+        end = end_of_quote(lines, index, position, value[0])
+        return len(lines) - 1 if end is None else end
+    last = index
+    for j in range(index + 1, len(lines)):
+        following = lines[j].strip()
+        if not following:
+            continue
+        if following.startswith("#") or indentation(lines[j]) <= key_start:
+            break
+        last = j
+    return last
+
+
+def normalize_lines(lines: list[str]) -> tuple[list[str], int, list[tuple[str, str]]]:
     """The lines with every non-conforming value between double quotes; nothing else changes.
 
-    Returns (new lines, number of values rewritten, "<number> : key <key>" of those that cannot be normalized)."""
+    A value between single quotes on one line is decoded ("''" becomes "'") then rewritten. A value that continues
+    on other lines, that carries a control character or that the single quotes make undecodable is never rewritten.
+    Returns (new lines, number of values rewritten, [("<number> : key <key>", reason)] that cannot be normalized)."""
     new, rewritten, impossible = list(lines), 0, []
-    for number, _, key, raw in analyse("\n".join(lines)):
-        if key is None or value_conforms(raw):
+    skip_to = 0  # number of the last line of a multi-line value already reported
+    for number, start, key, raw in analyse("\n".join(lines)):
+        if key is None or number <= skip_to:
             continue
         value = raw.strip()
-        if RE_NON_PRINTABLE.search(value):
-            impossible.append(f"{number} : key {key}")
-            continue
         line = lines[number - 1]
+        end = end_of_value(lines, number - 1, indentation(line) + (2 if start else 0), value)
+        if end > number - 1:
+            skip_to = end + 1
+            impossible.append((f"{number} : key {key}", "value on several lines"))
+            continue
+        if value_conforms(raw):
+            continue
+        quoted_match = RE_SINGLE_QUOTED.fullmatch(value)
+        reason = None
+        if RE_NON_PRINTABLE.search(value):
+            reason = "control character"
+        elif value.startswith("'") and not quoted_match:
+            reason = "single quotes that cannot be decoded"
+        elif RE_YAML_DOUBLE_QUOTED.fullmatch(value):
+            reason = "double quotes with other escapes"
+        if reason:
+            impossible.append((f"{number} : key {key}", reason))
+            continue
+        to_write = quoted_match.group(1).replace("''", "'") if quoted_match else value
         ending = "\r" if line.endswith("\r") else ""
         body = line[:len(line) - len(ending)]
         colon = body.index(":")
         after = body[colon + 1:]
         lead, trail = after[:len(after) - len(after.lstrip())], after[len(after.rstrip()):]
-        new[number - 1] = body[:colon + 1] + lead + quoted(value) + trail + ending
+        new[number - 1] = body[:colon + 1] + lead + quoted(to_write) + trail + ending
         rewritten += 1
     return new, rewritten, impossible
 
@@ -454,7 +539,7 @@ def command_normalize(a) -> int:
             raise FailedCheck(f"reading check failed ({file}): nothing is written")
         jobs.append((file, new, final, rewritten))
         total += rewritten
-        warnings += [f"{file}:{i} : value cannot be normalized (control character)" for i in impossible]
+        warnings += [f"{file}:{i} : value cannot be normalized ({reason})" for i, reason in impossible]
     for file, new, final, rewritten in jobs:
         if rewritten:
             write(file, assemble(new, final))

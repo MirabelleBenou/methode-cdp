@@ -1,26 +1,40 @@
 # CHANGELOG — <Projet>
 
-*Une entrée par version, la plus récente en tête. Le texte de chaque entrée vient du cadrage, mot pour mot ; le dev y
-ajoute ses lignes de fichiers en sous-puces à deux espaces de retrait.*
+Ce qui change pour l'utilisateur, version par version, la plus récente en tête.
 
-*Deux régimes (méthode §2, étape 6). **Déployé à chaque lot** : chaque lot ouvre son entrée
-`v<X.Y>`, la version qu'il a calculée en prenant le livrable ; garde alors la section « Unreleased » vide, ou supprime-la.
-**Publié par release** : un lot ne porte pas de version, il complète la section « Unreleased », en tête ; à la release,
-que le porteur demande, le CdP fixe le numéro par la règle ci-dessous, renomme « Unreleased » en `v<X.Y.Z> — <date>` et
-ouvre en tête une nouvelle section « Unreleased », vide. **Une donnée dérivée** (un fichier à déposer sur un serveur, des
-paquets à refaire) qu'un lot produit s'inscrit à l'« Unreleased » sous « À déposer après la release : <quoi, d'où, vers
-où> » ; la release finit par ces dépôts, dans le même geste.*
+### Numéros de version
 
-**Règle de numérotation** (livrable publié par release) : ⟨par exemple : majeur si un fichier produit change de forme,
-mineur pour une fonction nouvelle, correctif sinon⟩.
+⟨publié par release⟩ Chaque version est une release GitHub, au tag `<PRÉFIXE>-V<majeure>.<mineure>.<correctif>`.
+
+- **Majeure** (**x**.0.0) : une refonte, ou un format de fichier qui change en cassant ce qui le lit.
+- **Mineure** (1.**x**.0) : un outil, un écran ou une fonction neufs, ou un changement visible partout.
+- **Correctif** (1.2.**x**) : des corrections.
+- ⟨Servi avant d'être publié : `<PRÉFIXE>-V<x.y.z>+<n>`, le n-ième lot depuis cette release.⟩ `<PRÉFIXE>` : des
+  majuscules seules.
 
 ## Unreleased
 
-- <texte du cadrage, mot pour mot>
-  - `<fichier>` — ce qui y a changé (fonctions, règles).
+**<Un titre en gras par changement, pour l'utilisateur : le texte du cadrage, mot pour mot.>**
+
+- <Le résultat, en une ou deux puces — jamais un chemin, ni le jargon des lots ; « rien de visible ne change » quand
+  c'est le cas ; une puce « Problème connu : … » s'il en reste un.>
 - ⟨À déposer après la release : <quoi, d'où, vers où> — seulement si le lot produit une donnée dérivée.⟩
 
-## v<X.Y> — <date>
+## <PRÉFIXE>-V<x.y.z> — <date>
 
-- <texte du cadrage, mot pour mot>
-  - `<fichier>` — ce qui y a changé (fonctions, règles).
+**<…>**
+
+- <…>
+
+<!-- Mode d'emploi du modèle (méthode §2, étape 6) — à supprimer à la copie.
+- Le bloc « Numéros de version » est l'en-tête : les notes de chaque release finissent par un paragraphe
+  « ## Numéros de version » qui le reprend mot pour mot, et l'action de release le vérifie (outils/release.py).
+- Publié par release : chaque lot complète « Unreleased », ses entrées posées directement, jamais sous un titre de lot ni
+  de numéro de dev (une suite à plusieurs outils peut les ranger par outil, ### <Outil>). À la release, que le porteur
+  demande, le CdP renomme « Unreleased » en `<TAG> — <date>` et rouvre en tête une section « Unreleased » vide ; la
+  release finit par les dépôts que la section marque « à déposer ».
+- Déployé à chaque lot : chaque lot ouvre son entrée `v<X.Y> — <date>`, la version qu'il a calculée en prenant le
+  livrable ; « Unreleased » reste vide, ou se supprime. Le bloc « Numéros de version », marqué ⟨publié par release⟩, se
+  remplace alors par sa propre phrase (une version par lot, sa règle : méthode §2, étape 6), ou se retire.
+- La langue est celle du dépôt ; un dépôt en anglais titre le bloc « Version numbers » (et règle TITRE_NUMEROS du script).
+-->

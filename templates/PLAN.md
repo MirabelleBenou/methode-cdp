@@ -46,7 +46,7 @@
 log does not say that a version was handed over then refused — the number rule reads the batch branches and
 `workstreams.yaml` (the method, §2, step 6; open and archived).*
 
-*The form of a line: the version (a deliverable deployed per batch) or the batch's name (released, with no version);
+*The form of a line: the version (a deliverable deployed per batch) or the batch's name (released, with no release version, except its dev number);
 the date; the title; the dev (model, effort); the duration; the stops (their number, “none”); the acceptance
 (compliant, addendum); the fingerprint of the delivered code; the validation (in production, by the owner, the date — or
 “merged after acceptance” for a released deliverable); the D numbers.*

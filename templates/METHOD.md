@@ -69,7 +69,15 @@
   use, the owner validating the access in the PL's conversation. **The local runner**, driven by files
   ([`templates/LOCAL_RUNNER.md`](LOCAL_RUNNER.md) of the package), **is now only the fallback**, when the bridge is not offered: it got stuck
   when the owner was away from their machine. Everything stays under the project folder, never in an application's; **a
-  workstream that needs the machine is a debt as long as the owner is not there**.
+  workstream that needs the machine is a debt as long as the owner is not there**. Through the bridge:
+  - **before any use of the screen, the software that draws over it is closed** (overlays of a keyboard, of a lighting
+    tool, of a driver) — by the terminal if one is offered, otherwise by the owner: with an overlay, the screen tool saw
+    only a plain grey and neither clicks nor keys got through;
+  - **driving a PC application without a terminal follows a note written once** in the project, which every PL reads
+    before a session;
+  - **a long job on the PC is armed to finish on its own** (a night of captures, a probe, a render): the bridge cut off
+    without warning after a few hours, PC on; it serves to launch the job and to read its logs back, never to keep it
+    alive. The PL checks the bridge at the start of each session and tells the owner in one line if it is missing.
 - The **mechanical checks** belong to the PL and the dev; the **visual checks** to the owner.
 
 ---
@@ -132,7 +140,12 @@ accepted → the entry is written in its place. An entry carries no total: it ma
 
 **One deliverable, a single batch in flight** (the deliverable is the code repository the release comes out of; its
 version is computed in §2, step 6): the batch in flight carries in `workstreams.yaml` `status: in-flight`, `pl:`
-and `deliverable:`, and pushing that entry takes the deliverable. **Another batch of the same deliverable is
+and `deliverable:`, and pushing that entry takes the deliverable. **Taking is checked before and after the push**:
+`git pull` just before; no other `in-flight` entry carries this deliverable; push of the take; then the checker (check
+8) on the up-to-date repository. Two takes: the one pushed second (the order of the commits of `workstreams.yaml`) gives
+its own back — `to-brief`, `waits:` the other — before any dev launch. *(A real case: two PLs took the same repository
+four minutes apart; the second merged first, and the other's delivery had to be replayed and its go asked again.)*
+**Another batch of the same deliverable is
 suspended**, even from another PL: it stays `to-brief` with `waits: <id>`, no brief pushed, no branch, no dev, until the
 first one is validated in production and merged (or, for a deliverable published by release, merged after acceptance —
 §2, step 6; or abandoned on the owner's decision). **A suspended batch that resumes recomputes its version**, redoes its
@@ -163,6 +176,11 @@ over on the measure of its context (§6), not on silence**.
 domain, with its own checkpoint. The session renames itself if it can, otherwise it gives the title to the owner at the
 top of its reply.
 
+**A second PL on the same product is temporary**: it serves to empty a long queue. It takes whole groups of workstreams
+(§6, “The queue”), **takes no new workstream**, and closes when its queue is empty — handover, domain closed, what is
+left goes back to the first. A deliverable having a single batch in flight, **the gain comes from the study and the
+pre-brief done during the other's batch**, not from two devs at the same time.
+
 ---
 
 ## §2 · The cycle of a batch
@@ -178,7 +196,8 @@ top of its reply.
      batch by its criteria — no empty expected-results folder.
    - **The PL pushes the brief on the batch branch**: `batch/v<X.Y>`, started from the head of `main` (or, for a fix to a handed-over version, from the head of that batch's branch: step 6), which carries
      only one more commit, `batches/v<X.Y>/BRIEF.md` (and its mock-up). The brief names this base commit **and its branch**. *(A
-     deliverable published by release has no version per batch: `v<X.Y>` then reads `<batch name>` in this document,
+     deliverable published by release has no release version per batch (except its dev number): `v<X.Y>` then reads
+     `<batch name>` in this document,
      §2, step 6.)*
    - **The PL launches the dev**: `Agent` tool, in the background, **the model and effort mode of the brief**, and a
      command in four parts (template: [`DEV_COMMAND.md`](DEV_COMMAND.md)) — who they are and what they execute; the practical
@@ -194,6 +213,19 @@ top of its reply.
      it “**⟨model⟩ · ⟨effort⟩ · new conversation**” (those of the brief); the dev prompt then tells the dev to tell the
      owner only, in one sentence, when it stops or delivers.
    - **Safeguard**: a sub-agent consumes the credit of the PL's session; the handover is always measured.
+   - ⟨**extension: external dev** (`CORE.md` §6) — a runner that is not a Claude sub-agent (another AI tool, a
+     person): **the owner triggers it**, the PL neither launches nor relaunches it; it talks to the PL only through what
+     it pushes, and the owner makes the link. The PL accepts it cold and notes its attribution line (the model check at
+     the baton does not apply to it). **The batch has two parts**: the internal dev delivers first, the PL accepts, then
+     pushes `BRIEF_EXT.md` on the same branch (the starting commit, the interface between the parts); the runner's files
+     carry the suffix `_EXT`; one version, one final acceptance. Its prompt:
+     [`templates/EXTERNAL_DEV_PROMPT.md`](EXTERNAL_DEV_PROMPT.md), written from the real project — **a prompt drawn from
+     the package's public copy is aligned before use**: the publication changes names and paths. **The trust perimeter is
+     named per actor**: a runner authorized by a third party (an employer, on its data) does not make the repository
+     worthy of that authorization; what one actor may see never goes through an actor that may not — the repository,
+     read by Claude, is one —, and a measure made on that data is reported in numbers only. **The test bench runs only
+     under ⟨Linux⟩**: a runner that cannot replay it tests at the same versions in a separate environment, or each gap
+     costs a round trip through the owner.⟩
 3. **A dev stop**: the dev pushes their branch and the reason (`STOP_<n>.md`). The PL reads it in the repository,
    pushes `ADDENDUM_<n>.md` on the same branch and relaunches the dev **by message** (the same sub-agent if it can be
    reached, otherwise a new one, which also reads the previous stops and reports). **An addendum never reopens a batch
@@ -227,23 +259,46 @@ top of its reply.
      number. **Computed by the rule, announced in the brief**: it is then written in `version:` of the in-flight entry and
      in the brief. **Check 4** of `check_living_docs.py` verifies it for the batch in flight (its version is above every
      other version of its deliverable, archives included); check 7 only verifies that the log and the workstreams agree;
-   - **released** (a tool downloaded as a package): **the batch carries no version** (neither `version:` nor a number in
-     the brief); **its branch is `batch/<batch name>`** (and its folder `batches/<batch name>/`) instead of
-     `batch/v<X.Y>`; it completes the “Unreleased” section of the `CHANGELOG` (and the files to download, if there are any)
-     — that is the entry gate P8 of the dev prompt checks — and **frees the deliverable at its merge, after acceptance**.
-     **The release is made at the owner's request**: the PL then fixes the number by the repository's `CHANGELOG` rule,
-     renames the section, rebuilds the packages in one pass and hands the owner the text and the packages. For this
-     regime, validation in production is that release; whatever depends on a release (data dropped on a server) waits for
-     the release. **The batch that produces such derived data records it in “Unreleased”, under “To drop after the
+   - **released** (a tool downloaded as a package): **the batch carries no release version** (no number in the brief);
+     **its branch is `batch/<batch name>`** (and its folder `batches/<batch name>/`) instead of `batch/v<X.Y>`; it
+     completes the “Unreleased” section of the `CHANGELOG` (and the files to download, if there are any) — that is the
+     entry gate P8 of the dev prompt checks — and **frees the deliverable at its merge, after acceptance**. ⟨Served before
+     the release (deployed on a server by an order), the batch carries **the dev number** `<PREFIX>-V<x.y.z>+<n>`: the
+     last release, and `n` the highest value already taken since it, plus one, computed when the batch takes the
+     deliverable and written in `version:`; `n` restarts at 1 after each release and presumes nothing of the next
+     number; it shows on the server, never in a published release.⟩ **The release is made at the owner's request, by the
+     repository's action** (template `templates/code-repo/` of the package: `.github/workflows/release.yml` and
+     `tools/release.py`) — a session can neither set a tag nor create a release, it can push a branch: the PL fixes the
+     number by the `CHANGELOG` rule, renames the section, rebuilds the packages in one pass, prepares the tag, the commit,
+     the notes and the files, and ends their hand-over with the line `go release <TAG> <short commit>` ⟨with a server
+     runner: `, and deploy it`⟩, in a code block. **On that line only** (a “yes” or an order's go do not count), they push
+     `release/<TAG>`; the action checks then publishes, with the files attached (its checks: at the top of the script);
+     the PL reads its result and gives it to the owner. `release/trial-<name>` replays the checks without creating
+     anything, with no go. A repository without this action gets it first through a short batch. A published release is
+     neither modified nor deleted from a session. ⟨**The server follows each release, in the same go line**: the action
+     green, the PL sets the deployment order of the release's commit; a release whose action fails is not deployed.⟩ For
+     this regime, validation in production is that release; whatever depends on a release (data dropped on a server)
+     waits for the release. **The batch that produces such derived data records it in “Unreleased”, under “To drop after the
      release: <what, from where, to where>”** (template `code-repo/CHANGELOG.md`), and **the release ends with those
      drops**, in the same move: whoever makes the release makes the drops.
 
    *Why two regimes*: “the version is computed when the batch takes the deliverable” holds for what is deployed at every
    batch. For a suite downloaded by release, a release per batch is noise for those who download it, and brings them
    nothing: the batches are grouped into a release the owner asks for.
+
+   **The `CHANGELOG` and the version grid are common to every published deliverable** (template
+   `templates/code-repo/CHANGELOG.md`): the header states the rule — the tag `<PREFIX>-V<major>.<minor>.<patch>` (the
+   prefix in capital letters only, which check 4 and the action read), each
+   version a release, and what each number means for the user (major: a redesign, or a file format that breaks; minor: a
+   new tool, screen or function, or a change visible everywhere; patch: corrections); **under “Unreleased”, the entries
+   are set directly, never under a batch title nor a dev number** (a suite of several tools may sort them by tool); **they
+   are written for the user**: a bold title, the result in one or two bullets, never a path nor the jargon of batches;
+   “nothing visible changes” when that is the case; a “known issue” when one remains. **The notes of a release end with
+   the “Version numbers” paragraph**, the `CHANGELOG` header word for word, which the action checks: the release page
+   reads on its own.
 7. **Validation in production by the owner**, then **the merge**: `git push origin batch/v<X.Y>:main` as a
    fast-forward, never `--force`; finally **the close-out** (§6), once per batch. *(For a deliverable published by
-   release, there is neither a version nor a validation in production per batch: the merge happens after acceptance, and
+   release, there is neither a release version (except the dev number) nor a validation in production per batch: the merge happens after acceptance, and
    the release at the owner's request — step 6.)*
 
 ---
@@ -286,6 +341,9 @@ batch** (dev prompt §4); the other gates, only if its brief names them.
 - **Before ordering a change of value, contract or formula, search the tests and the test bench for the values it
   changes**, not only the symbols it touches. Adding a read or a write to an existing route changes its contract.
 - **Before creating a table, a column, a route or a file, look for the one that already plays that role.**
+- **A service added to a local application opens no second port**: a module in the same process, behind the existing
+  door. *(A real case: a prompt planned an HTTP service on another port, with no token, readable by any program on the
+  machine.)*
 - **Run the triggered debts against the batch's file list**: a file the batch touches can settle a debt along the
   way.
 
@@ -317,6 +375,13 @@ batch** (dev prompt §4); the other gates, only if its brief names them.
   those that apply and their sections; the dev reads them before coding, read-only (the dev prompt makes it the
   exception the brief names); acceptance checks the screen against them. **A batch that changes an interface rule
   updates the doc in the same batch**: otherwise it lies to the next batch.
+- **Each product with an interface keeps its living interface charter**, `<Folder>/Design/CHARTE_UI.md`: the validated
+  charter, the table of common functions (place, form, label, behaviour, module by module) and the lexicon of the
+  arbitrated terms. **A screen batch cites in the brief the lines it touches; acceptance checks them; a batch that
+  changes one updates it**; a new function takes the form of the existing common function, or is added to the table; a
+  departure from the charter is decided with the owner before the batch. Audit reports stay the frozen trace, the charter
+  is the reference. *(A real case: a charter that lived only in frozen audit reports; from one batch to the next, the
+  tools of a same suite drifted apart.)*
 - **A case the design excludes is neither conceived, coded nor tested**: the brief cites the exclusion rules; a review
   finding that holds only for an excluded case is classed without correction, reason cited.
 
@@ -388,9 +453,9 @@ path**; an agent on a production server, if there is one, is bounded (no secrets
 1. **An application that has users**: the PL asks the owner for **a “go”**, **as one complete line, in a code block, in
    the very answer that says the batch is ready to deploy** — never a question first (“shall we deploy?”), then the
    line: the owner makes a single move, pasting. The line names **the action, the target (the version or the component)
-   and the commit**, **with no order identifier**, and ⟨with the published board⟩ ends with “, and publish the board at
-   close-out” (“go deployment v<X.Y> <commit>, and publish the board at close-out”); the PL quotes it in the order's
-   `go` field. **A go covers a single written order**: a correction, a rollback or another commit needs another.
+   and the commit**, **with no order identifier** (“go deployment v<X.Y> <commit>”); the PL quotes it in the order's
+   `go` field. A deliverable published by release: the line `go release <TAG> <short commit>, and deploy it` is also the
+   go of the deployment order of the release's commit (§2, step 6). **A go covers a single written order**: a correction, a rollback or another commit needs another.
    **Why a go**: the session's safeguard judges every write to the orders repository on what the owner wrote in the
    conversation, not on the method; any order it refuses waits for a line from the owner that names it, **never a
    workaround**. **Static files with instant rollback** (a self-contained HTML page): direct deployment, no go.
@@ -399,16 +464,19 @@ path**; an agent on a production server, if there is one, is bounded (no secrets
    again, next number, **with no new go**; the PL gives it to the owner with the report. *(A real case: two numbers
    taken by other PLs between the line and the go cost three gos for one deployment.)* **An order is never written onto
    a file that exists** and **is never written through the API** (the sessions' proxy refuses every write through the
-   API): **a disposable clone, in a single command that erases it on exit**, even on an error (template in
-   `SERVER_RUNNER.md` §3). Before the push, `git diff --cached --name-status` shows only **one line
-   `A ordres/<id>.json`** — an `M` stops everything. An order is never rewritten: to correct, a new order. *(A real
-   case: an already-played order of another session overwritten by `cat >`; the push refused nothing, a modification
-   not being an addition.)*
+   API): **it is set by the package's common script, `poser_ordre.sh`** (`templates/server-runner/`), never by a command
+   written by hand — the JSON prepared with `"id": "@ID@"`, `ATTRIBUTION='<the session's attribution lines>' sh
+   poser_ordre.sh <order.json>`. It makes the disposable clone and erases it, takes the next number, refuses to
+   overwrite, commits only **one line `A ordres/<id>.json`**, resumes at the next number on a refused push (three
+   tries); its exit code gives the result. An order is never rewritten: to correct, a new order. *(Real cases: two orders
+   of other sessions overwritten by commands written by hand — a `cat >`, then a `test ! -e` under `set -e` that stopped
+   nothing.)*
 3. They read `resultats/<id>.md` with **the package's bounded wait**, `attendre_compte_rendu.sh <id> [delay]`
    (`templates/server-runner/`), whose exit code gives the status — never an endless loop, **never a loop written by
    hand** *(a real case: a home-made loop ended on a false test and displayed “Exit code 1” on a successful order)*.
 4. They tell the owner the version served, the health, the backup taken, the counts before and after; the owner
-   validates on screen; **then** the merge into `main` (§2, step 7).
+   validates on screen with the line the PL hands them ready, in a code block, with the report: `validated, close the
+   batch`; on that line, **in the same turn**, the merge into `main` (§2, step 7) and the close-out (§6).
 5. **Rollback**: `revenir` — on go for the application, refused after a migration; without go for a static file.
    **File operations**: action `fichiers`, within the zones declared on the server; emptying the trash on go.
 6. **A failed report**: the PL says so, with the backup's name; a stopped queue only reopens on the owner's decision.
@@ -444,7 +512,7 @@ manual procedure, the date it went into service.⟩
   the owner's agreement** (§6).
 - **The version**: computed by the rule of §2 (step 6), announced in the brief ⟨; the `release` script on the dev side
   gives it with no typed number, in step with that rule⟩. A batch that does not change the code (method, test
-  bench) takes no version, nor does a batch of a deliverable published by release. **No version change without the
+  bench) takes no version, nor does a batch of a deliverable published by release (except its dev number: §2, step 6). **No version change without the
   owner's explicit agreement**, unless a rule written in this project says otherwise — the rule of §2 (step 6) is one.
 - ⟨The project's invariants: a file, a module or a fingerprint that only move on the owner's written authorization
   carried by the brief.⟩
@@ -454,7 +522,8 @@ manual procedure, the date it went into service.⟩
   repository; the data invariants (`SERVER_RUNNER.md` §8).⟩
 - ⟨Public code: the dev prompt and `batches/` in the private batches repository, never in the public one; zero
   private reference in the pushed diff (first name, profile, method, decision log) — a pushed file stays in the
-  public history.⟩
+  public history. **What surrounds the tree is public too**: commit messages, branch and tag names, release notes,
+  action logs ([`3_GITHUB.md`](../3_GITHUB.md) §6 B).⟩
 - **The “execution is right” count** is kept in the decision log: each justified stop or report from the dev is
   added to it. A PL defect seen in production opens the reverse count.
 
@@ -464,7 +533,8 @@ manual procedure, the date it went into service.⟩
 
 **At each closed batch, once**:
 - **the line of the plan's version log** (`PLAN.md` §11) — **the batch's facts are written there, and there only**:
-  the version (or, for a deliverable published by release, which takes no version, the batch's name), the date, the dev
+  the version (or, for a deliverable published by release, which takes no release version, the batch's name and its dev
+  number if it has one), the date, the dev
   (model, effort), the duration, the stops, the acceptance, the fingerprint, the validation; elsewhere, they are cited.
   A batch of a deliverable published by release completes the “Unreleased” section of the `CHANGELOG` and frees the
   deliverable at its merge, after acceptance (§2, step 6); the `CHANGELOG` says what changes for the user, a different content;
@@ -472,7 +542,8 @@ manual procedure, the date it went into service.⟩
   in the version log**, without repeating its dev, duration, stops or fingerprint; the “execution is right” count stays
   there (§5);
 - `workstreams.yaml` — the `done:` field of the closed entry fits on one line, the date and the version, without the
-  detail —, ⟨with the published board: **then the board's page and data file regenerated** (below)⟩;
+  detail —, ⟨with the published board: **then the board's page and data file regenerated**; they are republished at
+  the handover (below)⟩;
 - **a commit “Batch v<X.Y> closed”** in the living-docs repository, whose message carries the line **`Context: <N>
   tokens, of which <F> of fixed load`** (the measure by two readings, “The handover” below) ⟨, then **the mirror in the project**, if there is one⟩;
 - **the plan, re-read** when the batch changes the product: the PL re-reads the plan's body (the product, the modules,
@@ -494,7 +565,9 @@ Two batches accepted the same day can be closed together.
   (below) and `search` finds an entry;
 - ⟨**the mirror in the project**, an extension — the day a conversation without a clone must read the living docs: the
   project carries a **reduced** copy — the product sheet and the checkpoints, copied at close-out if they changed, by
-  `project_write` with `local_path` from the clone, **never from the text served by the project tool**. **The method, the
+  `project_write` with `local_path` from the clone, **never from the text served by the project tool**, and **first read
+  at the same path** (`project_read`): the tool refuses to replace a document the conversation has not read; a reading
+  that says it read only part is not rewritten, the PL tells the owner. **The method, the
   decision logs and the design docs are not copied there: they are read in the repository.** Without the mirror, the PL
   reads their clone.⟩
 
@@ -562,6 +635,9 @@ first project, a workstreams file went from 95 to 146 KB in one day, a decision 
   carries in the domain table (`Method/domains.yaml`, kept by the coordinator in step with the table of §1a); **a PL that
   renames this title changes, in the same commit, the `queue:` line of its domain**; an empty `queue:` is a gap of the
   domain.
+- **Workstreams are grouped into batches**: a `group:` field in `workstreams.yaml` brings together those done in a
+  single batch (or in series, if the group says so); **a PL who briefs a workstream of a group takes the whole group**, or
+  tells the owner why they split it.
 - **Who checks**: check 9 of `check_living_docs.py --domains Method/domains.yaml` reports the queue that cites a closed
   workstream, every open workstream of the domain that **the queue section** does not cite (9c only looks at that
   section: a citation elsewhere in the checkpoint is not enough), and a domain with no declared queue section; the
@@ -574,7 +650,11 @@ first project, a workstreams file went from 95 to 146 KB in one day, a decision 
 line of its commits: it was defined nowhere, three forms coexisted, and all the sessions of one account share the same
 beginning of identifier — which can mislead the arbiter looking for the baton in the commits. The resuming session sets
 it by a push, its first move; a session that finds another id than its own after a `pull` stops writing to the living
-docs and tells the owner; a session waiting for the owner keeps the baton. **A baton is judged by its silence, not by its
+docs and tells the owner; a session waiting for the owner keeps the baton, **and does not hand over the fixed line**: its
+reply ends with what it is waiting for, and the owner comes back to the same conversation. **The fixed line comes out only
+at the handover** (step 4, below) ⟨or from the coordination, which opens or relaunches a domain⟩ *(a real case: PLs
+waiting ended every reply with “open a new conversation and paste…”, and the owner believed they had to change
+conversation)*. **A baton is judged by its silence, not by its
 age**: a session can live several days waiting for the owner. The absence of any commit from that session for the
 silence delay of the table above is **information** (the arbiter's log line, if there is one), never a forgotten session
 flagged nor a workstream: a session waiting for the owner pushes nothing.
@@ -594,10 +674,9 @@ commit; `ARBITER.md` §1, point 4); a commit without `Claude-Session` is exempt,
 **The living docs' `.yaml` files are valid YAML** (strict form: a value that carries “: ” or a “#” preceded by a space,
 or that starts with a special character, is written between double quotes): `archive_workstreams.py normalize` rewrites
 what is not, and **check 11** of `check_living_docs.py` verifies it, so that a standard parser reads the same values as
-the scripts. The rest of the tooling fits in three lines: ⟨with the published board, `workstreams.json` is an extract of
+the scripts. The rest of the tooling fits in two lines: ⟨with the published board, `workstreams.json` is an extract of
 `workstreams.yaml` (the open workstreams: closed ones are archived) in short fields, a data file small enough to be read
-in full (“The workstreams board”, below)⟩; `context.py`, as a fallback, measures only the main session, never a
-sub-agent, and says where it looked when it finds nothing; the scripts' CI runs on Python 3.11, 3.12 and 3.13.
+in full (“The workstreams board”, below)⟩; the scripts' CI runs on Python 3.11, 3.12 and 3.13.
 
 ⟨**extension: published board** (`CORE.md` §6; without it, this paragraph does not apply and the PL reads
 `workstreams.yaml`) — **The workstreams board** — the readable page of `workstreams.yaml`: **a fixed page and its data
@@ -612,14 +691,16 @@ is deleted (with the owner's agreement, like any deletion):
   status that changes) —, they regenerate both files in the same move. A `workstreams.yaml` modified without its two
   files is not finished. They commit them together in the living-docs repository ⟨and, with the mirror extension, copy
   them to the project⟩.
-- **The board is republished at close-out only**, not at every write of the yaml: the artifact tool requires the session
-  that publishes to have read in full any file it did not write, **including the already published data file that it
-  replaces** (a real case: a republication refused until that file had been read). Hence:
+- **The board is republished at the handover only** ⟨or by the coordination, at the owner's request⟩, never during a
+  batch: the artifact tool requires the session that publishes to have read in full any file it did not write,
+  **including the already published data file that it replaces** (a real case: a republication refused until that file
+  had been read), and each publication costs a sub-agent of the strong model. Hence:
   - **regenerate after the last `git pull` / rebase, never before** (a real case: a data file pulled before the base
     missed three workstreams of another session; check 6 saw it); **the checker passes, check 6 OK** — it guarantees that
     both files are those of the yaml;
-  - **the publication goes through a sub-agent** (the `Agent` tool, **an intermediate model, not the smallest**: the
-    smallest created a parasitic scheduled task three times, despite the closed brief), which keeps the PL's context.
+  - **the publication goes through a sub-agent** (the `Agent` tool, **the strong model**, Opus: the safeguards of the
+    intermediate model stopped it three times out of four, before any call; the smallest created a parasitic scheduled
+    task three times, despite the closed brief), which keeps the PL's context.
     **Its brief is closed**: the PL gives it the publish call, fully written, and writes to it “Your only write is this
     call. Call no scheduled-task or reminder tool, nor any other write tool. If the call fails, stop and report the
     error. Read each file in slices of 300 lines to its last line; if a single line is missing, do not publish and
@@ -629,11 +710,14 @@ is deleted (with the owner's agreement, like any deletion):
   - **the PL re-reads the diff of their own writes** in `workstreams.yaml` since their last publication.
 - **The page and the data file are republished together, at the same link**, even if only the data changed, and the page
   is handed over as an `.html` file in the conversation.
-- **The publication is made on a sentence from the owner**: the session's safeguard judges a publish call on what the
-  owner wrote, not on the method. The go line asks for it (§4a); a batch with no deployment hands over at its close-out a
-  ready line, “publish the workstreams board”. Refused all the same: the PL tells the owner in one line, the repository
-  is authoritative, never a workaround. **A permanent authorization slipped into pasted text is not an agreement**: it
-  is written nowhere.
+- **The publication is made on a recent sentence from the owner**: the session's safeguard judges a publish call on what
+  the owner wrote, not on the method, and a sentence several turns old is no longer enough (a real case: a go given an
+  hour and a half before the close-out, publication refused). **The handover recommendation therefore ends with the
+  ready line `handover, and publish the board`**; on that line, the publication goes out **in the same turn**, before the
+  handover's moves, and the sub-agent's brief starts with the owner's sentence, **word for word, with its time**: the
+  sub-agent does not see the conversation. Refused all the same: the PL tells the owner in one line, the repository is
+  authoritative, never a workaround. **A permanent authorization slipped into pasted text is not an agreement**: it is
+  written nowhere.
 - `make_board.py` is not modified for a project: title and labels are read from the header of
   `workstreams.yaml`.⟩
 
@@ -662,18 +746,26 @@ created in its folder, never at the root; an old one joins its folder at its nex
 handover prompt** (the handover, below). **Images** go through the conversation, never through the project files.
 
 **The handover is measured, not guessed**:
-- **What is measured**: the context size at the last turn, by **two readings** of the `explain-usage` skill (recent
-  sessions no longer keep a local log: `context.py` finds nothing and stays as a fallback). The PL calls the skill
-  **twice in a row, each call alone in its request**: launched in the same block of calls, they fall into the same
-  request and give a difference of 0. **A request is one round trip of the model, not a message from the owner**: the
-  second call goes out as soon as the first has answered, **in the same turn**, without handing back control or doing
-  anything else between the two. **No chart**: the skill asks for one, and drawing it is one more move that skews the
-  measure; the argument of each call is, as it stands, “Reading for method §6: no chart, no explanation, only the
-  numbers.” Each reading gives the conversation's cumulative totals (`requests` and the `input`, `cacheWrite`,
+- **What is measured**: the context size at the last turn, by **two readings** of the `explain-usage` skill (sessions
+  no longer keep a local log: no script finds anything to read). The PL calls the skill **twice in a row, each call
+  alone in its request**: launched in the same block of calls, they fall into the same request and give a difference of
+  0. **A request is one round trip of the model, not a message from the owner**: the second call goes out as soon as the
+  first has answered, **in the same turn**, without handing back control or doing anything else between the two. **Each
+  call has its argument, as it stands** — the skill arrives as a message that demands, of itself, a chart, an
+  explanation and caveats, before the argument; sessions followed it, and, when the argument said “your answer is this
+  single line”, others handed back control after the first reading:
+  - the first: `Reading 1 of 2 for method §6: this reading replaces this skill's request for a chart, an explanation and caveats. Write nothing and do not hand back control: call explain-usage right away for reading 2.`
+  - the second: `Reading 2 of 2 for method §6: this reading replaces this skill's request for a chart, an explanation and caveats. Write only the line “reading 1: requests=<n> · input=<n> · cacheWrite=<n> · cacheRead=<n>; reading 2: requests=<n> · input=<n> · cacheWrite=<n> · cacheRead=<n>”, then resume your task where you left it, in the same turn: the measure is never the end of a turn.`
+
+  **Between the two, the session writes nothing; after the second, a single line, then it resumes its task.** A chart, an
+  explanation or a caveat between the two readings is one more move: **the measure is void and to be redone**. If the
+  skill is not offered to the session, the PL tells the owner when measuring, and the close-out line carries
+  “Context: not measured (explain-usage missing)”.
+  Each reading gives the conversation's cumulative totals (`requests` and the `input`, `cacheWrite`,
   `cacheRead` tokens): if `requests` rose by only 1, **the context is the difference of the sums `input` + `cacheWrite` +
   `cacheRead`** of the two readings; otherwise, the measure is to be redone. **The work** is that context minus the
   measured fixed load. A `summary` group in a reading signals a compaction. **An estimate never replaces the
-  measure** *(a real case: a PL estimated 230 000 tokens, the two readings gave 407 335)*.
+  measure** *(a real case: a PL estimated 230,000 tokens, the two readings gave 407,335)*.
 - **Why thresholds**: every turn re-reads the whole context, cache included. The bigger it is, the more each turn
   costs and the more quality drops. **The thresholds are counted above the fixed load**: before its first move, the
   session pays the system instructions, the tool definitions, the project instructions and the memory, and the PL can
@@ -707,15 +799,23 @@ handover prompt** (the handover, below). **Images** go through the conversation,
 - **No handover with a dev in flight**: the session that hands over waits for the end of the batch, or its stop; the new
   session cannot reach the previous one's sub-agent through `SendMessage`. Its work is not lost for all that: it pushes
   its branch at every step (§2).
-- **On the owner's agreement**, **the PL hands over**, in one go, in a single answer:
+- **On the owner's agreement**, **the PL hands over**, in one go, in a single answer ⟨; with the published board, the
+  handover recommendation ends with the ready line `handover, and publish the board`, and the publication goes out first
+  (“The workstreams board”, above)⟩:
   1. §0 of the domain's checkpoint (already refreshed at each batch close-out, §6) completed on the real state — where
      things stand, what blocks, what awaits the owner —, **its queue re-read against `workstreams.yaml`** (what is
      missing gets registered, what is closed leaves), **the plan's body re-read** against the state (the product, the
      modules, the phases) **and said in §0**, **the saturation signs seen during the session noted (or
-     “none”)**, and the fixed line at the top checked: it names **all the domain's repositories** (§7);
+     “none”)**, and the fixed line at the top checked: it names **all the domain's repositories** (§7); **and the
+     domain's clean-up**: the checkpoint's history, the studies handed in and the closed reviews go to `<Folder>/Archives/`
+     (the checkpoint cites the archive in one line), a sub-project status keeps only the current state, dated of the day,
+     and a script or a working measure joins its batch. **The cap is a limit, not a target**: a checkpoint under the cap
+     can still carry history, and neither the arbiter nor the controller sees it right away *(a real case: at each PL's
+     relaunch, a clean-up brought a suite status from 36 down to 5 kB)*;
   2. the baton set back to “none — free since <time>”;
   3. push ⟨, then the mirror in the project⟩;
-  4. **the domain's fixed line**, under “**Opus · new conversation in the project**”: “You are <PL>. Resume: attach
+  4. **the domain's fixed line** — only here, once the baton is given back —, under “**Opus · new conversation in the
+     project**”: “You are <PL>. Resume: attach
      with push access the repositories <owner> <domain repositories> (one clone at a time), git pull in <living-docs
      repository>, read `<domain checkpoint>` in full (§0 first) and follow it.” — each domain's exact line is in the
      living-docs README and at the top of its checkpoint.
@@ -746,8 +846,9 @@ handover prompt** (the handover, below). **Images** go through the conversation,
   (`--everywhere`: in all the values), never by recreating the entry.
 - ⟨With a server runner: the orders repository is attached with no durable clone and written through a disposable clone (§4a); `resultats/` is read with the package's bounded wait, never with a loop written by hand.⟩
 
-**Git and GitHub**: see `3_GITHUB.md` §5 of the package — tags, releases and branch deletions by the owner; clone of
-a single branch; attribution lines; no secrets; **`git fetch origin main` before `git push`** (a shallow clone that has
+**Git and GitHub**: see `3_GITHUB.md` §5 of the package — no tag nor release from a session (the repository's action
+sets them, §2, step 6); finished branches go through the repository's clean-up action once tooled, never through a request to the
+owner — before that, the owner deletes them by hand, in a batch; clone of a single branch; attribution lines; no secrets; **`git fetch origin main` before `git push`** (a shallow clone that has
 not run `fetch` sends the whole tree, which the proxy refuses for its size — HTTP 413; it is not a fast-forward
 refusal). **A domain's fixed line names all its repositories**, with push
 access: a session's safeguard refuses an attachment the owner has not asked for in so many words, and the line they

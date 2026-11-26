@@ -46,7 +46,7 @@
 ne dit pas qu'une version a été remise puis refusée — la règle du numéro lit les branches de lot et `chantiers.yaml`
 (la méthode, §2, étape 6 ; ouvertes et archivées).*
 
-*La forme d'une ligne : la version (un livrable déployé à chaque lot) ou le nom du lot (publié par release, sans version) ;
+*La forme d'une ligne : la version (un livrable déployé à chaque lot) ou le nom du lot (publié par release, sans version de release, hors son numéro de dev) ;
 la date ; le titre ; le dev (modèle, effort) ; la durée ; les arrêts (leur nombre, « aucun ») ; la réception (conforme,
 addendum) ; l'empreinte du code livré ; la validation (en production, par le porteur, la date — ou « fusion après
 réception » pour un livrable publié par release) ; les R.*

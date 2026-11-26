@@ -105,7 +105,8 @@ class TestRechercheStatique(unittest.TestCase):
 
     def test_arbre_livre_conforme_au_cadrage(self):
         attendu_racine = {"README.md", "VERSION", "CHANGELOG.md", ".gitattributes", "deployeur", "systemd", "installer.sh",
-                          "config.exemple.json", "docs", "tests", "attendre_compte_rendu.sh"}  # outil du CdP, hors serveur
+                          "config.exemple.json", "docs", "tests", "attendre_compte_rendu.sh",
+                          "poser_ordre.sh"}  # les deux outils du CdP, hors serveur
         presents = {n for n in os.listdir(RACINE) if n not in (".git", "__pycache__")}
         self.assertEqual(presents, attendu_racine)
         self.assertEqual(sorted(os.listdir(os.path.join(RACINE, "systemd"))),

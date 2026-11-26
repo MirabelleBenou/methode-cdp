@@ -619,12 +619,35 @@ class TestNormalize(ArchiverCase):
 
     def test_a_bare_value_that_starts_with_a_quote_is_written_between_quotes_with_escapes(self):
         c = load(CHECKER, "check_living_docs_for_quotes")
-        self.workstreams = self.write("workstreams.yaml", '- id: a\n  title: "a" b\n  note: "no end\n  other: \'x\'\n')
+        self.workstreams = self.write("workstreams.yaml", '- id: a\n  title: "a" b\n  rank: 5\n')
         before = without_position(c.read_workstreams(self.workstreams))
         self.normalize()
-        self.assertEqual(self.workstreams.read_text(encoding="utf-8"),
-                         '- id: a\n  title: "\\"a\\" b"\n  note: "\\"no end"\n  other: "\'x\'"\n')
+        self.assertEqual(self.workstreams.read_text(encoding="utf-8"), '- id: a\n  title: "\\"a\\" b"\n  rank: 5\n')
         self.assertEqual(without_position(c.read_workstreams(self.workstreams)), before)
+
+    def test_a_value_between_single_quotes_is_given_back_identical(self):
+        # the value read never changes: "'the arbiter''s : yes'" reads "the arbiter's : yes" and is written so
+        text = "- id: a\n  cost: 'the arbiter''s : yes'\n  done: 'abc'\n  empty: ''\n"
+        self.workstreams = self.write("workstreams.yaml", text)
+        output = self.normalize()
+        self.assertEqual(output.code, 0, output.stdout + output.stderr)
+        self.assertEqual(self.workstreams.read_text(encoding="utf-8"),
+                         '- id: a\n  cost: "the arbiter\'s : yes"\n  done: "abc"\n  empty: ""\n')
+
+    @NO_PYYAML
+    def test_a_value_between_single_quotes_reads_the_same_with_pyyaml_before_and_after(self):
+        text = "- id: a\n  cost: 'the arbiter''s : yes'\n  t: 'says \"x\" and a\\\\b'\n"
+        self.workstreams = self.write("workstreams.yaml", text)
+        self.assertEqual(self.normalize().code, 0)
+        self.assertEqual(pyyaml_reading(self.workstreams.read_text(encoding="utf-8")), pyyaml_reading(text))
+
+    def test_a_value_on_several_lines_is_never_rewritten_and_the_code_is_1(self):
+        text = "- id: a\n  note: \"no end\n  other: 'x'\n  basis: x : y\n"
+        self.workstreams = self.write("workstreams.yaml", text)
+        output = self.normalize()
+        self.assertEqual(output.code, 1, output.stdout + output.stderr)
+        self.assertEqual(self.workstreams.read_text(encoding="utf-8"), text)
+        self.assertIn(f"{self.workstreams}:2 : key note : value cannot be normalized (value on several lines)", output.stdout)
 
     def test_a_value_with_a_control_character_is_not_touched_and_the_code_is_1(self):
         self.workstreams = self.write("workstreams.yaml", "- id: a\n  title: a\x01b\n  basis: x : y\n")

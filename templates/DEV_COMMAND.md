@@ -2,7 +2,7 @@
 
 *The PL launches the dev themselves (`Agent` tool, in the background), with the model and effort mode of the brief, **the orders
 repository having no durable clone on the disk the sub-agent shares** (method §4a). For a deliverable
-published by release, which carries no version, `v<X.Y>` reads `<batch name>` throughout below: branch
+published by release, which carries no release version (except its dev number, method §2, step 6), `v<X.Y>` reads `<batch name>` throughout below: branch
 `batch/<batch name>`. The dev
 starts **without the PL's context**: this command is all they know beyond the repository. It comes in four parts.
 **The standing conditions are in the dev prompt** ([`templates/DEV_PROMPT.md`](DEV_PROMPT.md), §1, §2 and §6): **the command only repeats
@@ -23,7 +23,7 @@ Expected report: batches/v<X.Y>/<DEV_REPORT.md | DEV_REPORT_<n>.md>.
 
 2 · THE PRACTICAL CONDITIONS — they take precedence over the brief and the prompt
 - Your working folder: /home/claude/dev_<batch>/; never <the paths of the PL's copies>, which it occupies itself.
-- You push only to batch/v<X.Y> <public code: and to batch/<batch> of the public repository, where you push the code alone>.
+- You push only to batch/v<X.Y> <public code: and to batch/<batch> of the public repository, where you push the code alone, with the commit message the brief gives, nothing private in a message or a branch name>.
 - End of every commit message, **your own** attribution lines, those your environment imposes on you, never those of the PL's session. A commit carries only your paths (dev prompt, §3 step 5).
 - ⟨Project whose CI runs on the batch branches: the code and its tests go in the same commit. An intermediate push that is not yet green (a step, a stop) carries `[skip ci]` in its message: the CI does not run and nobody is alerted wrongly. **The delivery commit is green and never carries `[skip ci]`.**⟩
 - <The tools already present: browser at such path, do not reinstall it; interpreter version.>

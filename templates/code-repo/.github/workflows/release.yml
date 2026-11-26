@@ -1,0 +1,38 @@
+# The release published by an action — template of the PL method package (method §2, step 6).
+#
+# To copy to .github/workflows/release.yml of the code repository, with tools/release.py, then to adapt: TAG_PREFIX
+# (the prefix of this repository's tags, <PREFIX>-V<x.y.z>, capital letters only) and nothing else.
+#
+# A session can neither push a tag nor create a release; it pushes a branch. On the owner's go line, the PL pushes
+# release/<PREFIX>-V<x.y.z>: the main commit, plus .release/ (notes.md, assets/, manifest.json last). The action
+# checks (seven checks: at the top of tools/release.py), creates the release with its files — the tag is born on the
+# main commit — and deletes the branch. A failure before the publication: nothing stays published, .release/FAILED.md on the branch. A branch
+# release/trial-<name> replays the checks without creating anything and writes .release/CHECK.md.
+# No secret: the only right asked is to write to the repository (contents: write).
+name: Release
+
+on:
+  push:
+    branches:
+      - 'release/**'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: Check and publish
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG_PREFIX: "X"
+        run: python3 -B tools/release.py

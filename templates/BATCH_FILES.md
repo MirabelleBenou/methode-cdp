@@ -1,7 +1,7 @@
 # THE FILES OF A BATCH — addendum, stop, dev report
 
 *Three short templates. All of them live in `batches/v<X.Y>/` of the code repository, on the batch branch, outside the
-deployment archive. For a deliverable published by release, the batch carries no version: `v<X.Y>` reads `<batch name>`
+deployment archive. For a deliverable published by release, the batch carries no release version (except its dev number, method §2, step 6): `v<X.Y>` reads `<batch name>`
 (`batches/<batch name>/`, branch `batch/<batch name>`).*
 
 ---

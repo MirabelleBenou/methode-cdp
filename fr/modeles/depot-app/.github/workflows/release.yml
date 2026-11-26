@@ -1,0 +1,38 @@
+# La release publiée par une action — modèle du package méthode CdP (méthode §2, étape 6).
+#
+# À copier dans .github/workflows/release.yml du dépôt de code, avec outils/release.py, puis à adapter : PREFIXE_TAG
+# (le préfixe des tags de ce dépôt, <PRÉFIXE>-V<x.y.z>, des majuscules seules) et rien d'autre.
+#
+# Une session ne peut ni pousser un tag ni créer une release ; elle pousse une branche. Sur la ligne de go du porteur,
+# le CdP pousse release/<PRÉFIXE>-V<x.y.z> : le commit de main, plus .release/ (notes.md, assets/, manifest.json en
+# dernier). L'action contrôle (sept contrôles : en tête de outils/release.py), crée la release, fichiers joints — le tag
+# naît sur le commit de main — et supprime la branche. Un échec avant la publication : rien ne reste publié, .release/FAILED.md sur la
+# branche. Une branche release/essai-<nom> rejoue les contrôles sans rien créer et écrit .release/CHECK.md.
+# Aucun secret : le seul droit demandé est d'écrire dans le dépôt (contents: write).
+name: Release
+
+on:
+  push:
+    branches:
+      - 'release/**'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: Contrôler et publier
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PREFIXE_TAG: "X"
+        run: python3 -B outils/release.py

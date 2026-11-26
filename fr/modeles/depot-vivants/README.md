@@ -17,7 +17,7 @@ prompt, pas un mur : il hérite des dépôts de la session. Il lit le dépôt de
 | `Methode/domaines.yaml` | ⟨plusieurs CdP⟩ la table des domaines que lit le contrôle 9 : par domaine, son CdP, son checkpoint, le titre de la section de sa file, ses modules ; tenue par le coordinateur au pas de la table de la méthode §1 bis |
 | `<Dossier>/attendus/<version>/` | les attendus de réception, calculés au cadrage — que le dev ne lit pas (une règle de son prompt) |
 | `<Dossier>/Design/` | les docs de design, qu'un cadrage d'écran nomme et que le dev lit en lecture seule (méthode §3) |
-| `<Dossier>/outils_cdp/` | les scripts jetables du CdP (sondes, mesures), `contexte.py` en repli — le contexte se mesure par deux relevés (méthode §6) — et ⟨serveur : `attendre_compte_rendu.sh`, l'attente bornée du compte rendu d'un ordre (méthode §4 bis)⟩ |
+| `<Dossier>/outils_cdp/` | les scripts jetables du CdP (sondes, mesures) et ⟨serveur : `poser_ordre.sh` et `attendre_compte_rendu.sh`, la pose d'un ordre et l'attente bornée de son compte rendu (méthode §4 bis)⟩ ; le contexte se mesure par deux relevés, sans script (méthode §6) |
 | `<Dossier>/Archives/` | les archives figées des vivants devenus longs, dont `CHANTIERS_<AAAA-MM>.yaml` (écrit par l'archivage : on n'y fait qu'ajouter, figé à la fin du mois) |
 | `<Dossier>/arbitre.py`, `.github/workflows/arbitre.yml`, `Methode/ARBITRE.md`, `Methode/ARBITRE_JOURNAL.md` | ⟨facultatif, plusieurs CdP⟩ l'arbitre des vivants : une **action GitHub** quotidienne, sans session (le script, son workflow, ce qu'il fait et ne fait pas, son journal d'une ligne par passage) ; elle n'échoue que si elle est en panne, et l'e-mail de GitHub prévient ; ses constats vont aux CdP, et le contrôleur en fait le point au porteur chaque semaine |
 | `Methode/CONTROLEUR.md`, `Methode/CONTROLEUR_JOURNAL.md` | ⟨facultatif, plusieurs CdP⟩ le contrôleur : une session Opus hebdomadaire, par tâche planifiée, qui juge la forme des documents (contradiction, oubli, doublon, historique inutile) et rend ses constats (plafond : méthode §6) en chantiers ; son journal, une ligne par lundi |
@@ -43,16 +43,17 @@ python3 -B <Dossier>/archiver_chantiers.py chercher <id ou mot> --chantiers <Dos
   --archives <Dossier>/Archives
 ```
 
-⟨extension : tableau publié — **Republier le tableau** — **à la clôture seulement**, pas à chaque écriture du yaml (la page fixe et son fichier de
-données, au même lien) :
+⟨extension : tableau publié — **Republier le tableau** — **à la passation seulement**, sur la ligne `passation, et publie le
+tableau` du porteur, par un sous-agent du modèle fort au brief fermé (méthode §6), pas à chaque écriture du yaml (la page
+fixe et son fichier de données, au même lien) :
 1. **régénérer après le dernier `git pull` / rebase, jamais avant** (cas vécu : un fichier de données tiré avant la base a
    manqué trois chantiers d'une autre session ; le contrôle 6 l'a vu) ; le vérificateur passe, **contrôle 6 OK** — c'est
    lui qui garantit les données, pas une lecture ;
-2. **le CdP lit lui-même, en entier, la page et le fichier de données** — l'outil d'artefact l'exige pour tout fichier que
+2. **le sous-agent lit en entier la page et le fichier de données** — l'outil d'artefact l'exige pour tout fichier que
    la session n'a pas écrit, **y compris le fichier de données déjà publié qu'on remplace** ; une lecture « par fichier »
    ne compte pas ;
-3. **il relit le diff de ses propres écritures** dans `chantiers.yaml` depuis sa dernière publication ;
-4. **il republie la page et le fichier de données ensemble**, au même lien, même si seule la donnée a changé.
+3. **le CdP relit le diff de ses propres écritures** dans `chantiers.yaml` depuis sa dernière publication ;
+4. **le sous-agent republie la page et le fichier de données ensemble**, au même lien, même si seule la donnée a changé.
 Une page ouverte depuis le disque ne charge pas ses données : on la sert (`python3 -m http.server` dans le dossier) ou on
 la publie.⟩
 

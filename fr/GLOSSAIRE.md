@@ -1,5 +1,5 @@
 # GLOSSAIRE — les mots de la méthode CdP
-### 12 novembre 2026 · un terme, une ou deux lignes, le document où il vit
+### 26 novembre 2026 · un terme, une ou deux lignes, le document où il vit
 
 *Les chemins sont ceux du package. Pour démarrer, tu n'as besoin que des termes de la première partie : le noyau
 ([`NOYAU.md`](NOYAU.md)) les emploie tous ; les autres parties servent quand tu ajoutes une extension (table de `NOYAU.md` §6).*
@@ -10,10 +10,12 @@
 
 | terme | ce que c'est | où il vit |
 |---|---|---|
-| **porteur** | toi : celui qui décide et valide à l'écran, pose les tags et les releases, supprime les branches fusionnées. Il ne parle qu'au CdP (ou à la coordination). | `NOYAU.md` §1 ; [`skill/SKILL.md`](skill/SKILL.md) §2 |
+| **porteur** | toi : celui qui décide et valide à l'écran, et donne le go d'une release (l'action du dépôt la publie). Il ne parle qu'au CdP (ou à la coordination). | `NOYAU.md` §1 ; [`skill/SKILL.md`](skill/SKILL.md) §2 |
 | **CdP** (chef de projet) | la session longue d'Opus qui décide avec toi, mesure, écrit les cadrages, lance le dev, réceptionne, clôt et tient les vivants. Il n'écrit pas le code livré. | `NOYAU.md` §1 ; [`modeles/METHODE.md`](modeles/METHODE.md) §1 |
 | **dev** | la session (modèle et effort par défaut : la méthode §6) qui exécute un cadrage, un lot à la fois. Il ne parle qu'au CdP : par ce qu'il pousse et par sa réponse finale. | [`modeles/PROMPT_DEV.md`](modeles/PROMPT_DEV.md) ; `skill/SKILL.md` §6 |
 | **sous-agent** | une session que le CdP lance depuis la sienne (outil Agent), sans son contexte, avec une commande en quatre parts. Le dev en est un ; une lecture déléguée aussi. | [`modeles/COMMANDE_DEV.md`](modeles/COMMANDE_DEV.md) §A ; [`DEPENDANCES_CLAUDE.md`](DEPENDANCES_CLAUDE.md) |
+| **dev externe** | un exécutant qui n'est pas un sous-agent Claude (un autre outil d'IA, une personne), déclenché par toi : il ne parle au CdP que par ce qu'il pousse, construit une partie d'un lot à deux parties (ses fichiers en `_EXT`) et se réceptionne à froid. Une extension. | `modeles/METHODE.md` §2 (étape 2) ; [`modeles/PROMPT_DEV_EXTERNE.md`](modeles/PROMPT_DEV_EXTERNE.md) |
+| **CdP temporaire** | un second CdP sur un même produit (`-2`), pour vider une longue file : des groupes entiers, aucun chantier nouveau ; il se ferme quand sa file est vide. | `modeles/METHODE.md` §1 bis |
 | **coordination** (le coordinateur) | la session qui tient la méthode, la table des domaines, le lancement des CdP, le package, l'outillage des vivants, l'arbitre et le contrôleur. Elle ne cadre aucun lot de produit. | [`LISEZ_MOI.md`](LISEZ_MOI.md) §2 bis ; `modeles/METHODE.md` §1 bis |
 | **domaine** | un CdP, son périmètre, son checkpoint et son témoin. Une ligne de la table des domaines. | `modeles/METHODE.md` §1 bis ; `modeles/domaines.yaml` |
 
@@ -28,6 +30,7 @@
 | **arrêt** | `ARRET_<n>.md`, écrit par le dev quand un point est ambigu, impossible ou contraire à l'état réel : il s'arrête au lieu de trancher. Un arrêt juste n'est jamais un reproche. | `modeles/LOT_FICHIERS.md` §B |
 | **concept validé** | pour un écran, un module ou une fonction neufs : ce que l'utilisateur y fait, ce qu'il y voit, ce qui est hors du lot — validé par le porteur avant le lancement ; le détail créatif reste au CdP. | `modeles/METHODE.md` §3 ; `NOYAU.md` §3 |
 | **maquette** | le rendu d'un écran avant qu'on le construise : soit celle du CdP, faite par le vrai code ; soit demandée au dev, qui la livre par un arrêt (`MAQUETTE_<n>.md`). | `modeles/METHODE.md` §2 et §3 bis |
+| **charte d'interface** (vivante) | `<Dossier>/Design/CHARTE_UI.md` : la charte validée, la table des fonctions communes et le lexique ; un lot d'écran cite les lignes qu'il touche, la réception les vérifie, un lot qui en change une la met à jour. | `modeles/METHODE.md` §3 |
 | **banc** | l'outillage qui mesure une archive (fichiers, tests, lint, empreintes) ; il se construit par le premier lot, un lot d'outillage. | `NOYAU.md` §3 ; `LISEZ_MOI.md` §5 |
 | **portes** | les mesures du banc que le dev passe sur sa livraison (P0 à Pn). | `modeles/PROMPT_DEV.md` §4 (et les portes d'un lot de complexité faible) |
 | **attendus** | les résultats attendus de la réception, calculés au cadrage par le CdP, jamais dans un dépôt que le dev doit lire ; il ne les lit pas (une règle de son prompt, pas un mur). | `modeles/METHODE.md` §2 |
@@ -36,7 +39,8 @@
 | **clôture** | ce que fait le CdP une fois par lot reçu : fusion en avance rapide après ta validation, registre, chantiers, commit « Lot clos », ⟨avec l'extension du miroir : miroir au projet⟩, checkpoint. | `modeles/METHODE.md` §6 |
 | **livrable** | ce qui se remet ou se déploie ; dans les chantiers, le dépôt de code d'où sort la release. Un seul lot en vol par livrable. | `modeles/METHODE.md` §1 bis |
 | **ressource partagée** | une machine ou un logiciel qu'un seul lot à la fois peut occuper (ta machine et son jeu) ; elle se prend comme un livrable (`ressource:`). | `modeles/METHODE.md` §1 bis |
-| **version** (les deux régimes) | *déployé à chaque lot* (application en production, agent, déployeur) : la version se calcule quand le lot prend le livrable, par la règle de la méthode §2, étape 6 (jamais `main` plus un). *Publié par release* (outil téléchargé en paquet) : le lot ne porte pas de version, sa branche est `lot/<nom du lot>`, il complète la section « Unreleased » du CHANGELOG ; la release se fait à ta demande. Une livraison = un nouveau numéro. | `modeles/METHODE.md` §2 (étape 6), §6 ; [`modeles/depot-app/CHANGELOG.md`](modeles/depot-app/CHANGELOG.md) |
+| **version** (les deux régimes) | *déployé à chaque lot* (application en production, agent, déployeur) : la version se calcule quand le lot prend le livrable, par la règle de la méthode §2, étape 6 (jamais `main` plus un). *Publié par release* (outil téléchargé en paquet) : le lot ne porte pas de version de release, sa branche est `lot/<nom du lot>`, il complète la section « Unreleased » du CHANGELOG ; la release se fait à ta demande, publiée par l'action du dépôt. Une livraison = un nouveau numéro. | `modeles/METHODE.md` §2 (étape 6), §6 ; [`modeles/depot-app/CHANGELOG.md`](modeles/depot-app/CHANGELOG.md) |
+| **numéro de dev** | `<PRÉFIXE>-V<x.y.z>+<n>` : ce qui tourne sur un serveur sans être publié, le n-ième lot depuis la release `x.y.z` ; `n` repart à 1 à chaque release. Le contrôle 4 le lit `(x, y, z, n)`. | `modeles/METHODE.md` §2 (étape 6) ; `modeles/verifier_vivants.py` |
 
 ## 3 · Les vivants
 
@@ -48,16 +52,17 @@
 | **témoin** | la ligne « Session en activité : <identifiant court> » en tête d'un checkpoint : qui travaille sur le domaine. L'identifiant court est les huit derniers caractères de l'identifiant de session. Il se juge à son silence, qui n'est qu'une information, jamais un oubli signalé ; le silence de la coordination ne se juge pas. Le modèle de la session se constate à son commit : sa première réponse cite la ligne `Co-Authored-By`. | `modeles/METHODE.md` §6 (« Le témoin ») ; `skill/SKILL.md` §4 |
 | **file** | la liste de ce qui reste à faire, dans la section `## §<n> · La file` d'un checkpoint ; elle ne porte que des chantiers inscrits, cités par leur id. | `modeles/METHODE.md` §6 ; `modeles/CHECKPOINT.md` |
 | **passation** | le geste par lequel un CdP passe la main à une session neuve, sur l'accord du porteur, que le CdP recommande à la mesure du contexte ; les seuils sont à la méthode §6. Jamais avec un dev en vol. | `NOYAU.md` §4 ; `modeles/METHODE.md` §6 |
-| **deux relevés** | la mesure du contexte : la skill `explain-usage` appelée deux fois de suite, chaque appel seul dans sa requête, sans graphique ; le contexte est la différence des sommes `input` + `cacheWrite` + `cacheRead`. | `modeles/METHODE.md` §6 (« La passation ») |
+| **deux relevés** | la mesure du contexte : la skill `explain-usage` appelée deux fois de suite, chaque appel seul dans sa requête, chacun avec son argument fixé — sans graphique, le second écrit une ligne et la session reprend sa tâche ; le contexte est la différence des sommes `input` + `cacheWrite` + `cacheRead`. | `modeles/METHODE.md` §6 (« La passation ») |
 | **compaction** | le résumé que le produit fait de lui-même d'une conversation longue : le compte de jetons baisse, mais la session perd ce qu'elle avait lu. Le CdP le dit en tête de réponse, mesure, relit depuis le dépôt et vérifie ce qu'il croit fait. | `modeles/METHODE.md` §6 (« La passation ») |
 | **signe de saturation** | ce qui montre qu'un contexte est trop plein : pertes de fil, contradictions, une décision oubliée. Chaque passation note ceux qu'elle a vus (ou « aucun »). | `modeles/METHODE.md` §6 ; `modeles/CHECKPOINT.md` |
 | **registre** (des arbitrages) | les décisions, numérotées R1, R2… ; une entrée tient sous son plafond (la méthode §6). | [`modeles/REGISTRE_ARBITRAGES.md`](modeles/REGISTRE_ARBITRAGES.md) |
 | **numéro réservé** | un numéro de décision se prend en poussant seule la ligne « réservé » ; le push refusé, on prend le suivant. | `modeles/METHODE.md` §1 bis |
 | **plan et journal** | la feuille de route, et le journal des versions : une ligne par lot clos, la seule source du fait d'un lot (dev, durée, arrêts, réception, empreinte, validation) ; ailleurs, on le cite. | [`modeles/PLAN.md`](modeles/PLAN.md) |
 | **chantier** | une entrée de `chantiers.yaml` : un sujet à faire, en cours ou fini. Statuts : `a-venir`, `a-cadrer`, `en-vol` (un lot a pris le livrable), `dette`, `recette`. | `modeles/chantiers.yaml` |
+| **groupe** (de chantiers) | le champ `groupe:` qui réunit des chantiers à faire en un seul lot ; un CdP qui en cadre un prend le groupe entier, ou dit pourquoi il le coupe. | `modeles/METHODE.md` §6 ; `modeles/chantiers.yaml` |
 | **dette** | un chantier retenu qui attend un déclencheur (« à grouper avec le prochain lot qui touche tel fichier ») ou ta présence (un accès à ta machine). | `modeles/chantiers.yaml` ; `modeles/METHODE.md` §3 |
 | **recette** | le statut d'un chantier livré et validé ; le délai de la méthode §6 passé, il sort vers l'archive du mois. | `modeles/METHODE.md` §6 |
-| **tableau publié** | la page `chantiers.html`, fixe et sans aucune donnée, et son fichier de données `chantiers.json` à côté, publiés ensemble au même lien. | `modeles/METHODE.md` §6 ; `modeles/generer_tableau.py` |
+| **tableau publié** | la page `chantiers.html`, fixe et sans aucune donnée, et son fichier de données `chantiers.json` à côté, publiés ensemble au même lien, à la passation. | `modeles/METHODE.md` §6 ; `modeles/generer_tableau.py` |
 | **fichier de données** | `chantiers.json`, que le générateur écrit à côté de la page ; la page le lit par `fetch`. | `modeles/generer_tableau.py` ; `modeles/depot-vivants/README.md` |
 | **vérificateur** | `verifier_vivants.py` : le contrôle en lecture seule des vivants partagés (douze contrôles, dont le 6, la page et ses données contre leur régénération, et le 11, les `.yaml` en YAML valide). | `modeles/verifier_vivants.py` ; `modeles/depot-vivants/README.md` |
 | **fiche produit** | le checkpoint d'un produit qui a plusieurs CdP de modules : le commun (rituel, banc, circuit, pièges), jamais l'état. | `modeles/METHODE.md` §1 bis |

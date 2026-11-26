@@ -1,6 +1,6 @@
 """Aides communes aux tests des scripts des vivants.
 
-Les quatre scripts (verifier_vivants.py, archiver_chantiers.py, generer_tableau.py, contexte.py) se lancent
+Les scripts (verifier_vivants.py, archiver_chantiers.py, generer_tableau.py, depot-app/outils/release.py) se lancent
 toujours par un chemin calculé depuis ce fichier, jamais depuis le dossier courant ; chaque test
 bâtit ses fixtures dans un dossier temporaire, à partir de textes courts et neutres.
 
@@ -26,7 +26,6 @@ MODELES = Path(__file__).resolve().parent.parent
 VERIFIER = MODELES / "verifier_vivants.py"
 ARCHIVER = MODELES / "archiver_chantiers.py"
 GENERER = MODELES / "generer_tableau.py"
-CONTEXTE = MODELES / "contexte.py"
 SANS_PYYAML = unittest.skipIf(pyyaml is None, "PyYAML absent")
 
 ECART = "ÉCART"

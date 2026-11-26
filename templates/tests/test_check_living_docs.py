@@ -373,6 +373,24 @@ class TestCheck4Versions(CheckerCase):
         self.assertEqual(output.verdict(4), GAP)
         self.assertEqual(output.details(4), ["alpha-3: v1.2.0 is not above v1.10.0 (alpha-2)"])
 
+    # the dev number <PREFIX>-V<x.y.z>+<n> reads (x, y, z, n), a release (x, y, z, 0): method §2, step 6
+    def test_dev_number_after_its_release_and_before_the_next(self):
+        self.with_workstreams(block("alpha-1", status="accepted", deliverable="Tool", version="X-V1.2.3"),
+                              block("alpha-2", status="in-flight", pl="Opus-PL-Alpha", deliverable="Tool", version="X-V1.2.3+4"))
+        self.assertEqual(self.check().verdict(4), "OK")
+        self.with_workstreams(block("alpha-1", status="accepted", deliverable="Tool", version="X-V1.2.4"),
+                              block("alpha-2", status="in-flight", pl="Opus-PL-Alpha", deliverable="Tool", version="X-V1.2.3+4"))
+        output = self.check()
+        self.assertEqual(output.verdict(4), GAP)
+        self.assertEqual(output.details(4), ["alpha-2: X-V1.2.3+4 is not above X-V1.2.4 (alpha-1)"])
+
+    def test_dev_number_already_taken_and_other_prefix_ignored(self):
+        self.with_workstreams(block("alpha-1", status="accepted", deliverable="Tool", version="X-V1.2.3+5"),
+                              block("alpha-2", status="accepted", deliverable="Tool", version="Y-V9.0.0"),
+                              block("alpha-3", status="in-flight", pl="Opus-PL-Alpha", deliverable="Tool", version="X-V1.2.3+4"))
+        output = self.check()
+        self.assertEqual(output.details(4), ["alpha-3: X-V1.2.3+4 is not above X-V1.2.3+5 (alpha-1)"])
+
     def test_another_deliverable_is_ignored(self):
         self.with_workstreams(block("alpha-1", status="accepted", deliverable="Agent", version="agent-v2.0.0"),
                               block("alpha-2", status="in-flight", pl="Opus-PL-Alpha", deliverable="App", version="v1.0.0"))

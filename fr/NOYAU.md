@@ -6,8 +6,9 @@ un signe vécu le demande (la table, à la fin). Les termes sont au [`GLOSSAIRE.
 
 ## 1 · Les trois rôles
 
-- **Toi, le porteur** : tu décides et tu valides à l'écran ; tu ne parles qu'au CdP ; tu poses les tags et les
-  releases (une session ne peut pas). Tu ne lances aucune commande.
+- **Toi, le porteur** : tu décides et tu valides à l'écran ; tu ne parles qu'au CdP ; tu donnes le go d'une release, que
+  l'action du dépôt publie (une session ne peut poser ni tag ni release : méthode §2, étape 6). Tu ne lances aucune
+  commande.
 - **Le CdP** (chef de projet, Opus, session longue) : il décide avec toi, mesure l'état réel, écrit le cadrage, lance le
   dev, réceptionne, clôt et tient les vivants. **Il n'écrit pas le code livré** : un outil qui manque devient un lot
   (seule exception : les fichiers statiques que sa maquette a fixés, repris par le dev, vérifiés par sha256).
@@ -71,7 +72,8 @@ aucune porte n'est mesurable. Le premier lot de produit vient ensuite.
 **Les deux régimes de version** : un livrable **déployé à chaque lot** (une application en service) prend une version par
 lot, annoncée au cadrage (branche `lot/v<X.Y>`) : la plus haute version déjà prise par un lot, remis ou refusé, plus un
 — la règle exacte : méthode §2, étape 6 ; un livrable **publié par release**
-(un outil téléchargé en paquet) ne prend pas de version par lot (branche `lot/<nom du lot>`) : le lot complète la
+(un outil téléchargé en paquet) ne prend pas de version de release par lot (hors son numéro de dev, méthode §2, étape 6) (branche `lot/<nom du
+lot>`) : le lot complète la
 section « Unreleased » du `CHANGELOG`, et la release se fait quand tu la demandes.
 
 ## 4 · Le checkpoint et la passation
@@ -80,12 +82,14 @@ Le **checkpoint** dit l'état réel sous un plafond (méthode §6) ; chaque sess
 **témoin** (« session en activité : <huit derniers caractères de l'identifiant de session> »). **Seul, le témoin te
 protège d'une chose** : une seconde conversation ouverte par erreur sur le projet le voit, et n'écrit pas aux vivants.
 
-**La passation se mesure**, par deux relevés de la skill `explain-usage` (méthode §6, « La passation » ; `modeles/contexte.py`
-n'est qu'un repli) : chaque tour relit tout le contexte, et plus il est gros, plus il coûte et moins il est juste. Aux seuils de
+**La passation se mesure**, par deux relevés de la skill `explain-usage` (méthode §6, « La passation ») : chaque tour relit
+tout le contexte, et plus il est gros, plus il coûte et moins il est juste. Aux seuils de
 [`modeles/METHODE.md`](modeles/METHODE.md) §6, le CdP te prévient, cesse de lancer des lots, puis **te recommande la
 passation, justifiée par la mesure et ce qui reste de la file, et attend ton accord** : il ne passe jamais la main seul. Une
-fois ton accord donné — jamais avec un dev en vol — : §0 du checkpoint à jour, témoin rendu, push, et la **ligne fixe** à
-coller dans une conversation neuve. Rien ne voyage hors du dépôt. **Si sa conversation est compactée**, il te le dit en
+fois ton accord donné — jamais avec un dev en vol — : §0 du checkpoint à jour, ménage du domaine (l'historique part en
+archive), témoin rendu, push, et la **ligne fixe** à coller dans une conversation neuve — **elle ne sort qu'à la
+passation** : une session qui attend ton geste finit par ce qu'elle attend, et tu reviens dans la même conversation. Rien
+ne voyage hors du dépôt. **Si sa conversation est compactée**, il te le dit en
 tête de réponse, puis se relit au dépôt avant tout autre geste. **Sa première réponse cite la ligne `Co-Authored-By` de son
 commit de témoin** : si elle ne nomme pas Opus, il s'arrête et te le dit, et tu changes le modèle de la conversation.
 
@@ -102,7 +106,8 @@ session refuse un rattachement que tu n'as pas demandé en toutes lettres, et la
 - **Le dev ne pousse que la branche de son lot** : jamais `main`, jamais de tag, jamais `--force`.
 - **Un arrêt juste du dev n'est jamais un reproche** : l'exécution a souvent raison contre le cadrage.
 - **Les invariants du projet** (un fichier, une empreinte) ne bougent que sur ton autorisation écrite au cadrage.
-- **Aucun secret dans un dépôt**, ni donnée de production ; le CdP ne supprime rien sans ton accord.
+- **Aucun secret dans un dépôt**, ni donnée de production ; le CdP ne supprime rien sans ton accord, hors le ménage
+  automatique des branches finies, une fois outillé.
 
 ## 6 · Les extensions : quand en avoir besoin, où les lire
 
@@ -120,6 +125,7 @@ Chacune s'ajoute sans rien migrer. Tant que le signe ne s'est pas produit, ne l'
 | **L'exécutant serveur et le déploiement** | tu administres un serveur de production et tu déposes le livrable à la main à chaque lot | `modeles/EXECUTANT_SERVEUR.md` ; `modeles/METHODE.md` §4 bis |
 | **Le tableau publié** | tu veux voir d'un coup d'œil ce qui est à faire, sans lire `chantiers.yaml` | `modeles/METHODE.md` §6 (« Le tableau des chantiers ») ; `modeles/generer_tableau.py` |
 | **Un audit ponctuel** | une relecture extérieure avant de décider un gel, ou après un incident | [`modeles/AUDIT.md`](modeles/AUDIT.md) |
+| **Le dev externe** | un exécutant qui n'est pas un sous-agent Claude (un autre outil d'IA, une personne) doit construire une partie d'un lot, et c'est toi qui le déclenches | `modeles/METHODE.md` §2, étape 2 ; [`modeles/PROMPT_DEV_EXTERNE.md`](modeles/PROMPT_DEV_EXTERNE.md) |
 | **La fiche produit** | un même produit a plusieurs CdP de modules, et le commun (rituel, banc, pièges) se répète dans chaque checkpoint | `modeles/METHODE.md` §1 bis |
 
 *Ce document suffit pour amorcer un projet en mode A, avec [`2_PROMPT_AMORCAGE_CDP.md`](2_PROMPT_AMORCAGE_CDP.md) §A.*

@@ -1,5 +1,5 @@
-# L'exécutant serveur — un programme déterministe sur le serveur de production, piloté par un dépôt d'ordres · v4
-### 28 octobre 2026 · v2 le 30 octobre : le dépôt d'ordres, pont d'échange de fichiers · v3 le 31 octobre : le dépôt d'ordres cloné après la réception seulement · v4 : le go en une ligne, l'ordre posé par un clone jetable, l'attente par un script commun · éprouvé sur un projet réel (une application web sous Docker Compose et deux pages HTML autoportantes)
+# L'exécutant serveur — un programme déterministe sur le serveur de production, piloté par un dépôt d'ordres · v5
+### 28 octobre 2026 · v2 le 30 octobre : le dépôt d'ordres, pont d'échange de fichiers · v3 le 31 octobre : le dépôt d'ordres cloné après la réception seulement · v4 : le go en une ligne, l'ordre posé par un clone jetable, l'attente par un script commun · v5 : l'ordre posé par un script commun · éprouvé sur un projet réel (une application web sous Docker Compose et deux pages HTML autoportantes)
 
 *Pour un projet dont le livrable tourne **sur un serveur que le porteur administre**. Le CdP y déploie lui-même, sur le
 « go » du porteur, sans que personne ne dépose de fichier ni ne lance de commande. Le reste de la méthode ne change pas :
@@ -68,29 +68,27 @@ fusion dans main
 
 1. **Une application qui a des utilisateurs** : après une réception sans écart, le CdP demande au porteur **un « go »**
    en une ligne complète, dans un bloc de code, dès la réponse qui dit le lot prêt (méthode §4 bis, étape 1) : l'action, la
-   cible (version ou composant) et le commit, sans identifiant d'ordre — « go déploiement v1.2.3 <commit> » (avec le tableau
-   publié, « , et publie le tableau à la clôture » en fin de ligne) ; pas « go » ni « ok ». Il la cite mot pour mot dans le
+   cible (version ou composant) et le commit, sans identifiant d'ordre — « go déploiement v1.2.3 <commit> » ; pas « go » ni
+   « ok ». Il la cite mot pour mot dans le
    champ `go` de l'ordre (leçon ④). **Un go vaut pour un seul ordre** ; l'outil de la session refuse l'écriture qu'il n'a pas
    vue demandée, et ce refus ne se contourne pas : l'ordre attend une ligne du porteur.
 2. **Il pose `ordres/<id>.json`** au dépôt d'ordres. L'identifiant est `AAAA-MM-JJ-NN` : **le suivant au dépôt, lu juste
    avant l'écriture** (`gh api repos/<owner>/<Projet>-Ordres/contents/ordres --jq '.[].name'`) et **pris par l'écriture** :
    push refusé ou fichier déjà là → relire, numéro suivant, **sans nouveau go** ; le CdP le donne au porteur avec le compte
-   rendu. **Il écrit par un clone jetable, jamais par l'API** (le proxy des sessions refuse toute écriture par l'API) : l'ordre
-   est écrit dans un fichier local hors de tout dépôt, puis **une seule commande** le pose et efface le clone en sortant,
-   même sur une erreur :
-   ```
-   d=$(mktemp -d /tmp/ordre.XXXXXX) && trap 'rm -rf "$d"' EXIT \
-    && git clone -q --depth 1 --filter=blob:none --sparse https://github.com/<owner>/<Projet>-Ordres "$d/c" \
-    && git -C "$d/c" sparse-checkout set ordres \
-    && [ ! -e "$d/c/ordres/<id>.json" ] && cp <ordre local> "$d/c/ordres/<id>.json" \
-    && git -C "$d/c" add ordres/<id>.json \
-    && [ "$(git -C "$d/c" diff --cached --name-status)" = "$(printf 'A\tordres/<id>.json')" ] \
-    && git -C "$d/c" commit -q -F <message local> && git -C "$d/c" push -q origin HEAD:main
-   ```
-   **Un ordre ne s'écrit jamais sur un fichier qui existe** (le test `[ ! -e … ]`) et ne montre, avant le push, qu'**une
-   ligne `A ordres/<id>.json`** — un `M` arrête tout. Leçon vécue : un identifiant pris sur une liste lue avant le `git
-   pull` a écrasé, par `cat >`, l'ordre déjà joué d'une autre session ; le push n'a rien refusé (une modification, pas un
-   ajout). Un ordre ne se réécrit jamais : pour corriger, un nouvel ordre.
+   rendu. **Il écrit par un clone jetable, jamais par l'API** (le proxy des sessions refuse toute écriture par l'API), et
+   **par le script commun du package, jamais par une commande écrite à la main** : l'ordre préparé dans un fichier local
+   hors de tout dépôt, avec `"id": "@ID@"`, puis
+   `ATTRIBUTION='<lignes d'attribution de la session>' sh <Dossier>/outils_cdp/poser_ordre.sh <ordre.json>`
+   (`modeles/executant-serveur/poser_ordre.sh`, copié avec ses deux valeurs remplacées et `FUSEAU` réglé sur le fuseau du
+   porteur, qui donne le jour de l'identifiant). Il clone, prend le numéro suivant
+   du jour, écrit en refusant l'écrasement (un `if` qui sort, et `noclobber`), refuse tout commit qui n'est pas **une ligne
+   `A ordres/<id>.json`**, pousse, reprend au numéro suivant sur un push refusé (trois essais) et efface son clone en
+   sortant ; sa dernière ligne est l'identifiant, son code de sortie le résultat (en tête du script). Leçons vécues : un
+   identifiant pris sur une liste lue avant le `git pull` a écrasé, par `cat >`, l'ordre déjà joué d'une autre session (le
+   push n'a rien refusé : une modification, pas un ajout) ; puis un `test ! -e` en `set -e`, dans une commande écrite à la
+   main, n'a pas arrêté l'écriture. Un ordre ne se réécrit jamais : pour corriger, un nouvel ordre. **Un transfert**
+   (`transferts/`, point 9), que le script ne fait pas, se pose de même par un clone jetable, en une seule commande qui
+   l'efface en sortant, son test d'existence dans la chaîne `&&`.
 3. **Il lit `resultats/<id>.md`** par **l'attente bornée du package**, jamais par une boucle écrite à la main :
    `sh <Dossier>/outils_cdp/attendre_compte_rendu.sh <id> [délai]` (`modeles/executant-serveur/attendre_compte_rendu.sh`,
    copié avec ses deux valeurs remplacées) relit le compte rendu par l'API toutes les 15 s, s'arrête dès un statut final ou

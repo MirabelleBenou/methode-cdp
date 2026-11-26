@@ -1,6 +1,6 @@
 """Common helpers for the tests of the living-docs scripts.
 
-The four scripts (check_living_docs.py, archive_workstreams.py, make_board.py, context.py) are always run by
+The scripts (check_living_docs.py, archive_workstreams.py, make_board.py, code-repo/tools/release.py) are always run by
 a path computed from this file, never from the current folder; every test builds its fixtures in
 a temporary folder, from short, neutral texts.
 
@@ -26,7 +26,6 @@ TEMPLATES = Path(__file__).resolve().parent.parent
 CHECKER = TEMPLATES / "check_living_docs.py"
 ARCHIVER = TEMPLATES / "archive_workstreams.py"
 GENERATOR = TEMPLATES / "make_board.py"
-CONTEXT = TEMPLATES / "context.py"
 NO_PYYAML = unittest.skipIf(pyyaml is None, "PyYAML absent")
 
 GAP = "GAP"

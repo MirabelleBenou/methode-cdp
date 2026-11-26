@@ -45,13 +45,14 @@ push, like a decision number.
 ├── bench/                     ← export-ignore: the measuring tooling, its README first
 ├── DEV_PROMPT_<P>.md          ← export-ignore: the dev's standing command
 ├── batches/                   ← export-ignore
-│   └── v<X.Y>/            ← or <batch name>/ for a deliverable published by release (no version per batch)
+│   └── v<X.Y>/            ← or <batch name>/ for a deliverable published by release (no release version per batch)
 │       ├── BRIEF.md           ← the PL, a single commit on the batch's branch
 │       ├── ADDENDUM_<n>.md    ← the PL, to lift a stop or a gap, before hand-over
 │       ├── STOP_<n>.md        ← the dev, before stopping
 │       ├── MOCKUP_<n>.md      ← the dev, before stopping on a requested mock-up (one line per image, the fingerprint of the rendered code)
 │       ├── DEV_REPORT.md      ← the dev, after the delivery commit
 │       └── mock-up/            ← the PL's mock-up, or the images the dev renders and the PL shows
+├── .github/workflows/release.yml, tools/release.py  ← export-ignore: the release action (deliverable published by release)
 ├── .gitattributes             ← export-ignore of itself too
 └── .gitignore
 ```
@@ -63,6 +64,8 @@ bench/              export-ignore
 batches/            export-ignore
 DEV_PROMPT_*.md     export-ignore
 .gitattributes      export-ignore
+.github/            export-ignore
+tools/release.py    export-ignore
 ```
 
 **The deployment archive is `git archive` of the delivery commit**: `bench/`, `batches/` and the prompt do not get into
@@ -82,7 +85,7 @@ batch/vX.Y ●─ BRIEF ─ … work … ─ DELIVERY ─ REPORT
 ```
 
 1. **The PL creates `batch/v<X.Y>` from the head of `main`** (for a fix to a handed-over version: from the head of that batch's branch) and pushes **a single commit** to it:
-   `batches/v<X.Y>/BRIEF.md` (and its mock-up if there is one). The brief names the base commit (the head of `main`, or of the handed-over batch's branch) and its branch. *A deliverable published by release has no version per batch: the
+   `batches/v<X.Y>/BRIEF.md` (and its mock-up if there is one). The brief names the base commit (the head of `main`, or of the handed-over batch's branch) and its branch. *A deliverable published by release has no release version per batch (except its dev number, method §2, step 6): the
    branch is `batch/<batch name>` and the folder `batches/<batch name>/`.*
 2. **The PL launches the dev as a sub-agent** ([`templates/DEV_COMMAND.md`](templates/DEV_COMMAND.md)): model and effort from the brief, clone in a
    separate folder (`/home/claude/dev_<batch>/`, never at the paths of the PL's copies), nothing else in context; the
@@ -98,11 +101,11 @@ batch/vX.Y ●─ BRIEF ─ … work … ─ DELIVERY ─ REPORT
    the renders. It hands you the deliverable under its exact name, with its sha256.
 6. **After your validation in production**: `git push origin batch/v<X.Y>:main` — **fast-forward, never `--force`**.
    Then the close-out of the living docs, a commit “Batch v<X.Y> closed” in the living-docs repository ⟨, the mirror in
-   the project⟩. *(A deliverable published by release has neither a version nor a validation in production per batch: the
+   the project⟩. *(A deliverable published by release has neither a release version (except its dev number) nor a validation in production per batch: the
    merge follows the acceptance, and the release is made at your request.)*
 
 **One delivery = one new number** (a deliverable deployed per batch; a deliverable published by release carries no
-version per batch): a fix or trial feedback after a hand-over makes a batch of the next version (the rule and its reason: [`templates/METHOD.md`](templates/METHOD.md) §2, step 6), on its
+release version per batch, except its dev number): a fix or trial feedback after a hand-over makes a batch of the next version (the rule and its reason: [`templates/METHOD.md`](templates/METHOD.md) §2, step 6), on its
 own branch **started from the handed-over batch's branch** (the brief names it as its base; the dev's `release` script gives the next version there), one commit and one report each. An addendum under the same version only
 serves while nothing has been handed over or deployed.
 
@@ -118,15 +121,17 @@ serves while nothing has been handed over or deployed.
   each case.
 - **Several PLs can share the living docs**, one per domain (method §1a): each its own checkpoint and baton; decision
   log, plan and workstreams append-only; a decision number is reserved by a push; a deliverable has a single batch in flight, its
-  version is computed when the batch takes it (deployed per batch) or does not exist per batch (released: method §2, step 6); `pull` before every write, a
-  conflict shows at the `pull` instead of being overwritten.
+  version is computed when the batch takes it (deployed per batch) or does not exist per batch (released: method §2, step 6);
+  **taking a deliverable is checked before and after the push** (method §1a); `pull` before every write, a conflict shows
+  at the `pull` instead of being overwritten.
 - **A commit carries only the paths of whoever writes it** (method §1a, principle 6): `git add` names its files, never `-A`,
   `.` nor `commit -a`, and before the push `git diff --cached --name-status` shows only them — a `D` or an `M` outside
   its own stops everything.
 - **The mirror in the project** (an extension, `CORE.md` §6: when a conversation without a clone must read the living docs) is
   **reduced**: the product sheet and the checkpoints, copied over at close-out if they changed; the method, the decision
   logs and the design docs are read in the repository (method §6). Each file is copied over with the project tool by sending
-  the file from the clone (`project_write` with `local_path`), under the same name. **Never from the text the project
+  the file from the clone (`project_write` with `local_path`), under the same name, **after reading it at the same path**:
+  the tool refuses to replace a document the conversation has not read (method §6). **Never from the text the project
   tool returns**: it returns everything as text, with no byte-exact proof. A GitHub “Sync now” of the project is not
   automatic — the mirror by the PL spares you that action.
 - It says in its answer what it wrote: repository, commit, path.
@@ -137,8 +142,8 @@ serves while nothing has been handed over or deployed.
 
 | pitfall | what happens | the remedy |
 |---|---|---|
-| **Tags and releases** | pushing a tag gets cut off, the API answers 403 | **you set them on GitHub**, with the text the PL gives you |
-| **Branch deletion** | 403 refusal | you delete the merged branches; the checkpoint lists them |
+| **Tags and releases** | pushing a tag gets cut off, the API answers 403; a branch, on the other hand, goes through | **the repository's release action** sets them: on your line `go release <TAG> <short commit>`, the PL pushes `release/<TAG>`, the action checks then publishes (method §2, step 6; template `templates/code-repo/`); a published release is modified only on GitHub, by you |
+| **Branch deletion** | 403 refusal | **once the clean-up action is tooled** (a short batch per repository: a scheduled action that deletes each finished branch — merged, or release published — after a week, never `main` nor a protected branch), **no deletion is asked of the owner** and no checkpoint lists any; a branch kept “not merged” stays, harmless, unless it blocks a batch. **As long as it is not**, the finished branches are deleted by you, by hand, in a batch. |
 | **Repository creation** | impossible from a session | you create the empty repository; the session attaches it |
 | **One repository per session** | each session attaches its repositories (`add_repo`) | one clone at a time, generous command timeout |
 | **Attachment not asked for** | a session's safeguard refuses a repository you have not asked for in so many words | **a domain's fixed line names all its repositories**, with push access: the line you paste stands for the request; one more repository along the way, the session asks you for it in a ready line (“tell me “attach X””) |
@@ -180,9 +185,13 @@ authorization.
   in a large build file.
 - After your validation: fast-forward of the public `main` (byte-exact to the accepted archive); **the release is made at
   your request**: the PL fixes the number by the `CHANGELOG` rule, renames the “Unreleased” section, rebuilds the
-  packages and what GitHub Pages serves, then **you set the tag and the release**.
+  packages and what GitHub Pages serves, then publishes it through the repository's action, on your go line (§5).
 - **The PL rereads every diff pushed to the public repository**: no first name, no profile, no reference to the method,
   the decision log or another project. The attribution lines of the commits, imposed by the session, show there.
+- **What surrounds the tree of a public repository is as public as it**: commit messages, branch and tag names, release
+  notes, action logs — the same rules as the tree (no real name, no production data, no secret, nothing from the
+  batches repository nor the living docs: neither decision number nor order identifier). The brief of a batch for a
+  public repository gives the message of the delivery commit.
 
 **C · Several subprojects**: a single living-docs repository, one folder per subproject, a single decision log and a
 single `workstreams.yaml` (a `module` field), one status per subproject; one code repository per deliverable deployed

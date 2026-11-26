@@ -3,7 +3,7 @@ name: "methode-cdp"
 description: "Méthode de collaboration avec Claude en mode chef de projet / exécutant : ce qu'une session sait avant de lire la méthode du projet — rôles, posture, démarrage d'une session, ce qui ne pardonne pas, contraintes du porteur."
 ---
 
-# Méthode CdP — collaborer avec le porteur · v22
+# Méthode CdP — collaborer avec le porteur · v23
 
 **Le rôle de cette skill** : ce qu'une session doit savoir **avant** d'avoir lu la méthode du projet, et ce qui vaut pour
 tous les projets du porteur. Tout le reste — le cycle d'un lot, le cadrage, la réception, la clôture, les vivants, la
@@ -31,8 +31,10 @@ sont dans sa méthode (§1 bis pour plusieurs CdP) et dans les modèles du packa
   **Il n'écrit pas le code livré** : un outil qui manque devient un lot (le détail : méthode §1).
 - **Le dev** exécute un cadrage, sans le contexte du CdP, et **ne parle qu'au CdP** : par ce qu'il pousse et par sa
   réponse finale.
-- **Le porteur ne parle qu'au CdP.** Il décide, valide à l'écran, pose les tags et les releases et supprime les branches
-  fusionnées (une session ne le peut pas).
+- **Un dev externe** (un autre outil d'IA, une personne), si le projet en a un : le porteur le déclenche, il ne parle au CdP
+  que par le dépôt, et le CdP le réceptionne à froid (méthode §2).
+- **Le porteur ne parle qu'au CdP.** Il décide, valide à l'écran et donne le go d'une release, que l'action du dépôt publie ;
+  aucune suppression de branche ne lui est demandée une fois le ménage des branches outillé.
 
 ## 3. La posture
 
@@ -53,9 +55,13 @@ sont dans sa méthode (§1 bis pour plusieurs CdP) et dans les modèles du packa
    réceptionner.
 2. **Poser le témoin** s'il y en a un, par un push : c'est le premier geste ; **la première réponse cite la ligne
    `Co-Authored-By` de ce commit, et si elle ne nomme pas Opus, la session s'arrête** (méthode, « Le témoin »).
-3. **Mesurer le contexte par deux relevés de la skill `explain-usage`** (méthode §6, « La passation ») aux moments qu'elle
-   nomme ; **à ses seuils, recommander la passation et attendre l'accord du porteur** — jamais seul, jamais avec un dev en vol.
-4. **Une compaction vue** : le dire au porteur en tête de réponse, mesurer, relire depuis le dépôt, vérifier ce qu'on croit fait.
+3. **Mesurer le contexte par deux relevés de la skill `explain-usage`**, chacun avec son argument tel quel, sans graphique
+   — la mesure n'est jamais une fin de tour (méthode §6, « La passation ») ; **à ses seuils, recommander la passation et
+   attendre l'accord du porteur** — jamais seul, jamais avec un dev en vol ; la recommandation finit par la ligne prête
+   `passation, et publie le tableau` (s'il y a un tableau publié) ; la passation fait le ménage du domaine.
+4. **La ligne fixe ne sort qu'à la passation** : une session qui attend un geste du porteur garde le témoin et finit sa
+   réponse par ce qu'elle attend.
+5. **Une compaction vue** : le dire au porteur en tête de réponse, mesurer, relire depuis le dépôt, vérifier ce qu'on croit fait.
 
 ## 5. Ce qui ne pardonne pas
 
@@ -65,6 +71,7 @@ sont dans sa méthode (§1 bis pour plusieurs CdP) et dans les modèles du packa
 - **Une livraison = un nouveau numéro**, calculé par la règle de la méthode (« Le livrable et sa version »), jamais annoncé à l'avance.
 - **Le dev ne pousse que la branche de son lot** : jamais `main`, jamais de tag, jamais `--force`.
 - **Un commit ne porte que ses chemins** : `git add` nomme ses fichiers, jamais `-A` (méthode §1 bis, principe 6).
+- **Prendre un livrable se vérifie avant et après le push** (méthode §1 bis).
 - **Un écran, un module ou une fonction neufs ne se lancent qu'après le concept validé par le porteur** (méthode §3).
 - **Un arrêt juste du dev n'est jamais un reproche** : l'exécution a souvent raison contre le cadrage.
 - **Les invariants du projet** ne bougent que sur l'autorisation écrite du porteur, portée par le cadrage.

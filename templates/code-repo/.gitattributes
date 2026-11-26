@@ -4,6 +4,8 @@ bench/              export-ignore
 batches/            export-ignore
 DEV_PROMPT_*.md     export-ignore
 .gitattributes      export-ignore
+.github/            export-ignore
+tools/release.py    export-ignore
 
 # Line endings: do NOT normalize when importing existing code — the proof
 # “git archive = original zip, to the byte” would fail on CRLF files.

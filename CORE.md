@@ -6,8 +6,9 @@ sign you have lived through calls for it (the table, at the end). The terms are 
 
 ## 1 · The three roles
 
-- **You, the owner**: you decide and validate on screen; you talk only to the PL; you create the tags and the releases
-  (a session cannot). You run no command.
+- **You, the owner**: you decide and validate on screen; you talk only to the PL; you give the go of a release, which the
+  repository's action publishes (a session can set neither a tag nor a release: method §2, step 6). You run no
+  command.
 - **The PL** (project lead, Opus, long session): it decides with you, measures the actual state, writes the brief,
   launches the dev, accepts, closes and keeps the living docs. **It does not write the delivered code**: a missing tool
   becomes a batch (one exception: the static files its mock-up fixed, taken over by the dev, verified by sha256).
@@ -71,7 +72,8 @@ it, no gate can be measured. The first product batch comes next.
 **The two versioning regimes**: a deliverable **deployed per batch** (an application in service) takes one version per
 batch, announced in the brief (branch `batch/v<X.Y>`): the highest version already taken by a batch, handed over or
 refused, plus one — the exact rule: method §2, step 6; a deliverable
-**published by release** (a tool downloaded as a package) takes no version per batch (branch `batch/<batch name>`): the
+**published by release** (a tool downloaded as a package) takes no release version per batch (except its dev number, method §2, step 6) (branch
+`batch/<batch name>`): the
 batch completes the “Unreleased” section of the `CHANGELOG`, and the release is made when you ask for it.
 
 ## 4 · The checkpoint and the handover
@@ -80,13 +82,14 @@ The **checkpoint** states the actual state under a cap (method §6); every PL se
 **baton** in it (“session active: <last eight characters of the session identifier>”). **Alone, the baton protects you
 from one thing**: a second conversation opened by mistake on the project sees it, and does not write to the living docs.
 
-**The handover is measured**, by two readings of the `explain-usage` skill (method §6, “The handover”; `templates/context.py`
-is only a fallback): every turn re-reads the whole context, and the bigger it is, the
+**The handover is measured**, by two readings of the `explain-usage` skill (method §6, “The handover”): every turn
+re-reads the whole context, and the bigger it is, the
 more it costs and the less accurate it is. At the thresholds of [`templates/METHOD.md`](templates/METHOD.md) §6, the PL
 warns you, stops launching batches, then **recommends the handover, justified by the measure and what is left of the
 queue, and waits for your agreement**: it never hands over alone. Once you have agreed — never with a dev in flight: §0
-of the checkpoint up to date, baton released, push, and the **fixed resume line** to paste into a new conversation.
-Nothing travels outside the repository. **If its conversation is compacted**, it tells you at the head of its reply, then
+of the checkpoint up to date, the domain's clean-up (history goes to an archive), baton released, push, and the **fixed
+resume line** to paste into a new conversation — **it comes out only at the handover**: a session waiting for your move
+ends with what it is waiting for, and you come back to the same conversation. Nothing travels outside the repository. **If its conversation is compacted**, it tells you at the head of its reply, then
 re-reads itself from the repository before any other move. **Its first reply quotes the `Co-Authored-By` line of its
 baton commit**: if it does not name Opus, it stops and tells you, and you change the conversation's model.
 
@@ -105,7 +108,8 @@ that request.
 - **The dev pushes only its batch's branch**: never `main`, never a tag, never `--force`.
 - **A justified stop by the dev is never a reproach**: execution is often right against the brief.
 - **The project's invariants** (a file, a fingerprint) move only on your written authorization in the brief.
-- **No secret in a repository**, nor production data; the PL deletes nothing without your agreement.
+- **No secret in a repository**, nor production data; the PL deletes nothing without your agreement, except the
+  automatic clean-up of finished branches, once tooled.
 
 ## 6 · The extensions: when you need one, where to read it
 
@@ -123,6 +127,7 @@ Each is added without migrating anything. As long as the sign has not occurred, 
 | **The server runner and the deployment** | you administer a production server and you drop the deliverable by hand at every batch | `templates/SERVER_RUNNER.md`; `templates/METHOD.md` §4a |
 | **A one-off audit** | an outside re-read before deciding a freeze, or after an incident | [`templates/AUDIT.md`](templates/AUDIT.md) |
 | **The published board** | you want to see at a glance what is to be done, without reading `workstreams.yaml` | `templates/METHOD.md` §6 (“The workstreams board”); `templates/make_board.py` |
+| **The external dev** | a runner that is not a Claude sub-agent (another AI tool, a person) must build part of a batch, and you are the one who triggers it | `templates/METHOD.md` §2, step 2; [`templates/EXTERNAL_DEV_PROMPT.md`](templates/EXTERNAL_DEV_PROMPT.md) |
 | **The product sheet** | one product has several module PLs, and what is common (ritual, test bench, pitfalls) repeats in each checkpoint | `templates/METHOD.md` §1a |
 
 *This document is enough to bootstrap a project in mode A, with [`2_PL_BOOTSTRAP_PROMPT.md`](2_PL_BOOTSTRAP_PROMPT.md) §A.*

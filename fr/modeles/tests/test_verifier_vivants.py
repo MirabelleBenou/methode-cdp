@@ -373,6 +373,24 @@ class TestControle4Versions(CasVerifier):
         self.assertEqual(sortie.verdict(4), ECART)
         self.assertEqual(sortie.details(4), ["alpha-3 : v1.2.0 n'est pas au-dessus de v1.10.0 (alpha-2)"])
 
+    # le numéro de dev <PRÉFIXE>-V<x.y.z>+<n> se lit (x, y, z, n), une release (x, y, z, 0) : méthode §2, étape 6
+    def test_numero_de_dev_apres_sa_release_et_avant_la_suivante(self):
+        self.avec_chantiers(bloc("alpha-1", statut="recette", livrable="Outil", version="X-V1.2.3"),
+                            bloc("alpha-2", statut="en-vol", cdp="Opus-CdP-Alpha", livrable="Outil", version="X-V1.2.3+4"))
+        self.assertEqual(self.verifier().verdict(4), "OK")
+        self.avec_chantiers(bloc("alpha-1", statut="recette", livrable="Outil", version="X-V1.2.4"),
+                            bloc("alpha-2", statut="en-vol", cdp="Opus-CdP-Alpha", livrable="Outil", version="X-V1.2.3+4"))
+        sortie = self.verifier()
+        self.assertEqual(sortie.verdict(4), ECART)
+        self.assertEqual(sortie.details(4), ["alpha-2 : X-V1.2.3+4 n'est pas au-dessus de X-V1.2.4 (alpha-1)"])
+
+    def test_numero_de_dev_deja_pris_et_autre_prefixe_ignore(self):
+        self.avec_chantiers(bloc("alpha-1", statut="recette", livrable="Outil", version="X-V1.2.3+5"),
+                            bloc("alpha-2", statut="recette", livrable="Outil", version="Y-V9.0.0"),
+                            bloc("alpha-3", statut="en-vol", cdp="Opus-CdP-Alpha", livrable="Outil", version="X-V1.2.3+4"))
+        sortie = self.verifier()
+        self.assertEqual(sortie.details(4), ["alpha-3 : X-V1.2.3+4 n'est pas au-dessus de X-V1.2.3+5 (alpha-1)"])
+
     def test_un_autre_livrable_est_ignore(self):
         self.avec_chantiers(bloc("alpha-1", statut="recette", livrable="Agent", version="agent-v2.0.0"),
                             bloc("alpha-2", statut="en-vol", cdp="Opus-CdP-Alpha", livrable="App", version="v1.0.0"))

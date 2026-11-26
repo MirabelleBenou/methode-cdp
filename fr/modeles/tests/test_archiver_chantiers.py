@@ -619,12 +619,35 @@ class TestNormaliser(CasArchiver):
 
     def test_une_valeur_nue_qui_commence_par_un_guillemet_est_ecrite_entre_guillemets_avec_echappements(self):
         v = charger(VERIFIER, "verifier_vivants_pour_guillemets")
-        self.chantiers = self.ecrire("chantiers.yaml", '- id: a\n  titre: "a" b\n  note: "sans fin\n  autre: \'x\'\n')
+        self.chantiers = self.ecrire("chantiers.yaml", '- id: a\n  titre: "a" b\n  rang: 5\n')
         avant = sans_position(v.lire_chantiers(self.chantiers))
         self.normaliser()
-        self.assertEqual(self.chantiers.read_text(encoding="utf-8"),
-                         '- id: a\n  titre: "\\"a\\" b"\n  note: "\\"sans fin"\n  autre: "\'x\'"\n')
+        self.assertEqual(self.chantiers.read_text(encoding="utf-8"), '- id: a\n  titre: "\\"a\\" b"\n  rang: 5\n')
         self.assertEqual(sans_position(v.lire_chantiers(self.chantiers)), avant)
+
+    def test_une_valeur_entre_apostrophes_est_rendue_a_l_identique(self):
+        # la valeur lue ne change jamais : « 'l''arbitre : oui' » se lit « l'arbitre : oui » et s'écrit ainsi
+        texte = "- id: a\n  cout: 'l''arbitre : oui'\n  fait: 'abc'\n  vide: ''\n"
+        self.chantiers = self.ecrire("chantiers.yaml", texte)
+        sortie = self.normaliser()
+        self.assertEqual(sortie.code, 0, sortie.stdout + sortie.stderr)
+        self.assertEqual(self.chantiers.read_text(encoding="utf-8"),
+                         '- id: a\n  cout: "l\'arbitre : oui"\n  fait: "abc"\n  vide: ""\n')
+
+    @SANS_PYYAML
+    def test_une_valeur_entre_apostrophes_se_lit_pareil_avec_pyyaml_avant_et_apres(self):
+        texte = "- id: a\n  cout: 'l''arbitre : oui'\n  t: 'dit \"x\" et a\\\\b'\n"
+        self.chantiers = self.ecrire("chantiers.yaml", texte)
+        self.assertEqual(self.normaliser().code, 0)
+        self.assertEqual(lecture_pyyaml(self.chantiers.read_text(encoding="utf-8")), lecture_pyyaml(texte))
+
+    def test_une_valeur_sur_plusieurs_lignes_n_est_jamais_reecrite_et_le_code_est_1(self):
+        texte = "- id: a\n  note: \"sans fin\n  autre: 'x'\n  mesure: x : y\n"
+        self.chantiers = self.ecrire("chantiers.yaml", texte)
+        sortie = self.normaliser()
+        self.assertEqual(sortie.code, 1, sortie.stdout + sortie.stderr)
+        self.assertEqual(self.chantiers.read_text(encoding="utf-8"), texte)
+        self.assertIn(f"{self.chantiers}:2 : clé note : valeur non normalisable (valeur sur plusieurs lignes)", sortie.stdout)
 
     def test_une_valeur_avec_un_caractere_de_controle_n_est_pas_touchee_et_le_code_est_1(self):
         self.chantiers = self.ecrire("chantiers.yaml", "- id: a\n  titre: a\x01b\n  mesure: x : y\n")

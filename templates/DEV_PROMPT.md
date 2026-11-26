@@ -38,7 +38,7 @@ read first. **Its practical conditions take precedence over this prompt and over
 cannot launch a sub-agent: the owner opens a new conversation with a line the PL gives them; you then do the same work,
 and tell them only, in one sentence, when you stop or deliver.*
 
-*(For a deliverable published by release, the batch carries no version: `v<X.Y>` reads `<batch name>` throughout this
+*(For a deliverable published by release, the batch carries no release version (except its dev number, method §2, step 6): `v<X.Y>` reads `<batch name>` throughout this
 prompt — branch `batch/<batch name>`, folder `batches/<batch name>/`.)*
 
 **Everything is on the batch branch**, `batch/v<X.Y>` of the `<owner>/<Project>-App` repository ⟨— public code: the code
@@ -106,7 +106,8 @@ brief — for a low-complexity batch, the base line of its short form; tests and
 dev side, with no typed number: on the branch of a fix, started from the handed-over batch's, it gives the next version.
 **No force option, except `release --set <version>` written in the brief, with its value**⟩. The version obtained must be
 that of the brief; otherwise, stop. **A deliverable
-published by release has no version**: the batch only completes the “Unreleased” entry of the `CHANGELOG` (step 7).
+published by release has no release version** (except its dev number, method §2, step 6): the batch only completes the “Unreleased” entry of the
+`CHANGELOG` (step 7).
 
 **4 — Build**, in the clone, **what the brief commands and nothing else**: only the files and areas it names. No
 reformatting, no “improvement”. Write like the surrounding code; the batch name as a comment at the top of what you add.
@@ -139,10 +140,13 @@ your own environment**, never those of the PL's session.
 - **A change that would touch what the brief says is fixed**, or a new rule: do not make it; say so in your reply, it
   goes back through the brief.
 
-**7 — The `CHANGELOG` entry**: the text the brief gives, **word for word**, followed by your file lines as
-sub-bullets.
+**7 — The `CHANGELOG` entry**: the text the brief gives, **word for word**, and nothing else — for the user, **no file
+line, no path, no sub-bullet**; what you changed, file by file, goes to your report. For a deliverable published by
+release, it is set under `## Unreleased`, directly, **no heading** (neither a batch's nor a version's): method §2, step 6.
 
-**8 — The delivery commit** (“Batch v<X.Y> — delivery”). No zip to package: the deployment archive is the
+**8 — The delivery commit** (“Batch v<X.Y> — delivery” ⟨; public code: **the message the brief gives**, nothing
+private — neither in the message nor in a branch name: what surrounds the tree of a public repository is public,
+`3_GITHUB.md` §6 B⟩). No zip to package: the deployment archive is the
 `git archive` of this commit, which the PL redoes.
 
 **9 — Measure cold, on the archive of the delivery commit** (`git archive HEAD`, unpacked into `measure/`). **All the
@@ -168,7 +172,7 @@ prediction.
 | P5 | ⟨tests: the brief's count, everything passes⟩ | copy of `measure/` |
 | P6 | ⟨i18n: languages equal, 0 duplicates, 0 missing⟩ | ⟨…⟩ |
 | P7 | ⛔ ⟨the project invariant: unchanged unless authorized in writing in the brief⟩ | ⟨…⟩ |
-| P8 | `CHANGELOG`: 0 “to be completed”; the first entry = the delivered version — **for a deliverable published by release, the “Unreleased” entry carries the brief's text** | ⟨…⟩ |
+| P8 | `CHANGELOG`: 0 “to be completed”; the first entry = the delivered version — **for a deliverable published by release, the “Unreleased” entry carries the brief's text**, with no file line nor new heading | ⟨…⟩ |
 | P9 | `base` → `measure` gap: **the exact list** of modified, added, removed files = the brief's | ⟨…⟩ |
 | P10 | the fingerprint of the code in `measure/`; with a mock-up, equal to the one noted at validation | ⟨fingerprint command⟩ |
 | P11 | **outside the code, nothing moves** except `batches/v<X.Y>/`: `git diff --stat <base> HEAD -- bench DEV_PROMPT_<P>.md .gitattributes` is empty | the clone |

@@ -7,7 +7,7 @@
 > deliverable, by the rule of the method §2, step 6, never `main` plus one; the brief announces it). **The base of a fix
 > to a handed-over version is that batch's branch** (the `release` script gives the next version there); if the owner abandons
 > the handed-over version, the batch starts from `main` and the brief writes `release --set <version>`, at the value of the rule. For a
-> deliverable **published by release**, the batch carries no version: remove `v<X.Y>` from the title, name the branch and
+> deliverable **published by release**, the batch carries no release version (except its dev number, method §2, step 6): remove `v<X.Y>` from the title, name the branch and
 > the folder after the batch (`batch/<batch name>`, `batches/<batch name>/`), and §6 completes the “Unreleased” section
 > of the `CHANGELOG` — the one gate P8 of the dev prompt checks — with, if the batch produces derived data, “To drop
 > after the release: …” (method §2, step 6).
@@ -24,7 +24,7 @@ template)*
 - **The base**: `main` at `<full sha>` ⟨, or `batch/v<X'.Y'>` (the handed-over batch's branch) at `<full sha>`, for a fix (box above); the dev prompt fetches that branch at step 1⟩. If that
   head is not this commit: stop.
 - **On this branch**: this brief; ⟨`mock-up/…`; fixtures; images to open, by name — the only ones⟩.
-- **To read before building**: ⟨the functions, by name, in the large files⟩ ; ⟨screen batch: the design docs
+- **To read before building**: ⟨the functions, by name, in the large files⟩; ⟨screen batch: the design docs
   (`<Folder>/Design/`) and their sections that apply, read-only — method §3⟩.
 
 ## §1 · What the batch does, and why
@@ -89,7 +89,7 @@ there, what they see there, what is outside the batch (method §3).⟩*
 ## §6 · The `CHANGELOG`
 
 Text of the entry, word for word — *a `v<X.Y>` entry for a deliverable deployed per batch; for a deliverable published
-by release, it completes the “Unreleased” section, with no version, and enters there “To drop after the release: <what,
+by release, it completes the “Unreleased” section, with no release version, and enters there “To drop after the release: <what,
 from where, to where>” for any derived data*:
 
 ```
@@ -128,7 +128,7 @@ In addition to those of the dev prompt:
 - [ ] A color rule measured on every theme; a label at the narrowest width.
 - [ ] No ready-written code.
 - [ ] The version computed when the batch takes the deliverable (the rule of the method §2, step 6, not `main` plus one) — or
-  no version, for a deliverable published by release.
+  no release version (except the dev number), for a deliverable published by release.
 - [ ] Batch of medium or high complexity, or new dependency: the independent review planned, the lock file in the list
   of §4.
 - [ ] Model, effort, session at the top.

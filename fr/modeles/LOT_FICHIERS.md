@@ -1,7 +1,7 @@
 # LES FICHIERS D'UN LOT — addendum, arrêt, rapport du dev
 
 *Trois modèles courts. Tous vivent dans `lots/v<X.Y>/` du dépôt de code, sur la branche du lot, hors de l'archive de
-déploiement. Pour un livrable publié par release, le lot ne porte pas de version : `v<X.Y>` se lit `<nom du lot>`
+déploiement. Pour un livrable publié par release, le lot ne porte pas de version de release (hors son numéro de dev, méthode §2, étape 6) : `v<X.Y>` se lit `<nom du lot>`
 (`lots/<nom du lot>/`, branche `lot/<nom du lot>`).*
 
 ---

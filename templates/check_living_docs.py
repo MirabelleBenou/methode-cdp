@@ -48,7 +48,10 @@ The twelve checks, in this order:
      without a token is not compared ("18a2957, no release (D188)": neither the hash nor the
      decision number is a version). One gap line per entry in flight at fault, which names
      the highest of the other versions: "<id>: <version> is not above <other version>
-     (<other id>)". The count stays "<n> versions" (distinct values of workstreams.yaml);
+     (<other id>)". The count stays "<n> versions" (distinct values of workstreams.yaml). An entry
+     in flight at the dev number "<PREFIX>-V<x.y.z>+<n>" (method §2, step 6) reads (x, y, z, n), a
+     release "<PREFIX>-V<x.y.z>" (x, y, z, 0), and is compared only to the versions of the same
+     prefix of its deliverable ("X-V1.2.3+4" is above "X-V1.2.3" and stays below "X-V1.2.4");
   5. workstreams in flight: every "status: in-flight" entry carries a non-empty "pl:";
   6. board: the fixed page and its data file (the one next to "--board", same name
      in ".json") are byte-identical to the regeneration of workstreams.yaml by the
@@ -307,6 +310,20 @@ def numbers(version: str) -> tuple[int, ...]:
     return tuple(int(n) for n in re.findall(r"[0-9]+", m.group(0))) if m else ()
 
 
+RE_DEV_NUMBER = re.compile(r"([A-Z]+)-V([0-9]+)\.([0-9]+)\.([0-9]+)(?:\+([0-9]+))?(?!\.?[0-9])")
+
+
+def dev_number(version: str) -> tuple[str, tuple[int, int, int, int]] | None:
+    """The form of the dev number "<PREFIX>-V<x>.<y>.<z>+<n>" (possibly followed by a text):
+    "X-V2.1.0+2" -> ("X", (2, 1, 0, 2)); a release without "+n": "X-V2.1.0" -> ("X", (2, 1, 0, 0));
+    None if the value does not have this form."""
+    m = RE_DEV_NUMBER.match(version.strip())
+    if not m:
+        return None
+    x, y, z, n = m.groups()[1:]
+    return m.group(1), (int(x), int(y), int(z), int(n or 0))
+
+
 def check_versions(workstreams: list[dict], archives: list[dict] | None = None):
     carried: dict[str, list[str]] = {}
     for c in workstreams:
@@ -317,8 +334,19 @@ def check_versions(workstreams: list[dict], archives: list[dict] | None = None):
     # (b) an entry in flight carries a version higher than every other one of the same deliverable
     everything = workstreams + (archives or [])
     for c in workstreams:
-        if (c.get("status") != "in-flight" or not c.get("version") or not c.get("deliverable")
-                or not numbers(c["version"])):
+        if c.get("status") != "in-flight" or not c.get("version") or not c.get("deliverable"):
+            continue
+        dev = dev_number(c["version"]) if "+" in c["version"] else None  # a release in flight (X-V1.8.0): as before
+        if dev:  # dev number: compared only to the versions of the same deliverable and the same prefix
+            same = [(dev_number(a["version"])[1], a) for a in everything
+                    if a is not c and a.get("deliverable") == c["deliverable"] and a.get("version")
+                    and dev_number(a["version"]) and dev_number(a["version"])[0] == dev[0]]
+            if same:
+                key, highest = max(same, key=lambda t: t[0])
+                if key >= dev[1]:
+                    details.append(f"{name(c)}: {c['version']} is not above {highest['version']} ({name(highest)})")
+            continue
+        if not numbers(c["version"]):
             continue
         others = [a for a in everything if a is not c and a.get("deliverable") == c["deliverable"]
                   and a.get("version") and numbers(a["version"])]

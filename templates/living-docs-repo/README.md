@@ -18,7 +18,7 @@ rule of their prompt, not a wall: they inherit the session's repositories. They 
 | `Method/domains.yaml` | ⟨several PLs⟩ the domain table that check 9 reads: per domain, its PL, its checkpoint, the title of its queue section, its modules; kept by the coordinator in step with the method's table §1a |
 | `<Folder>/expected/<version>/` | the acceptance expected results, computed at the brief — which the dev does not read (a rule of their prompt) |
 | `<Folder>/Design/` | the design docs, which a screen brief names and the dev reads read-only (method §3) |
-| `<Folder>/pl_tools/` | the PL's throwaway scripts (probes, measurements), `context.py` as a fallback — the context is measured by two readings (method §6) — and ⟨server: `attendre_compte_rendu.sh`, the bounded wait for an order's report (method §4a)⟩ |
+| `<Folder>/pl_tools/` | the PL's throwaway scripts (probes, measurements) and ⟨server: `poser_ordre.sh` and `attendre_compte_rendu.sh`, setting an order and the bounded wait for its report (method §4a)⟩; the context is measured by two readings, with no script (method §6) |
 | `<Folder>/Archives/` | the frozen archives of living docs that grew long, including `WORKSTREAMS_<YYYY-MM>.yaml` (written by the archiving: things are only appended to it, frozen at the end of the month) |
 | `<Folder>/arbiter.py`, `.github/workflows/arbiter.yml`, `Method/ARBITER.md`, `Method/ARBITER_LOG.md` | ⟨optional, several PLs⟩ the living-docs arbiter: a daily **GitHub Action**, with no session (the script, its workflow, what it does and does not do, its log of one line per run); it fails only if it is down, and GitHub's e-mail warns; its findings go to the PLs, and the controller reports on them to the owner each week |
 | `Method/CONTROLLER.md`, `Method/CONTROLLER_LOG.md` | ⟨optional, several PLs⟩ the controller: a weekly Opus session, by scheduled task, that judges the form of the documents (contradiction, omission, duplicate, useless history) and returns its findings (ceiling: method §6) as workstreams; its log, one line per Monday |
@@ -44,16 +44,17 @@ python3 -B <Folder>/archive_workstreams.py search <id or word> --workstreams <Fo
   --archives <Folder>/Archives
 ```
 
-⟨extension: published board — **Republishing the board** — **at close only**, not at each write of the yaml (the fixed page and its data file, at the
-same link):
+⟨extension: published board — **Republishing the board** — **at the handover only**, on the owner's line `handover, and
+publish the board`, by a sub-agent of the strong model with a closed brief (method §6), not at each write of the yaml
+(the fixed page and its data file, at the same link):
 1. **regenerate after the last `git pull` / rebase, never before** (a real case: a data file pulled before the base
    missed three workstreams of another session; check 6 saw it); the checker passes, **check 6 OK** — it is what
    guarantees the data, not a reading;
-2. **the PL reads, themselves and in full, the page and the data file** — the artifact tool requires it for any file the
+2. **the sub-agent reads in full the page and the data file** — the artifact tool requires it for any file the
    session did not write, **including the already-published data file being replaced**; a reading “by file” does not
    count;
-3. **they re-read the diff of their own writes** in `workstreams.yaml` since their last publication;
-4. **they republish the page and the data file together**, at the same link, even if only the data changed.
+3. **the PL re-reads the diff of their own writes** in `workstreams.yaml` since their last publication;
+4. **the sub-agent republishes the page and the data file together**, at the same link, even if only the data changed.
 A page opened from the disk does not load its data: it is served (`python3 -m http.server` in the folder) or published.⟩
 
 **Never here**: secrets, production data, images.

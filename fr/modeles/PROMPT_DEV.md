@@ -38,7 +38,7 @@ lis avant. **Ses conditions pratiques priment sur ce prompt et sur le cadrage.**
 de sous-agent : le porteur ouvre une conversation neuve avec une ligne que le CdP lui donne ; tu fais alors le même travail,
 et tu lui dis seulement, en une phrase, quand tu t'arrêtes ou livres.*
 
-*(Pour un livrable publié par release, le lot ne porte pas de version : `v<X.Y>` se lit `<nom du lot>` dans tout ce
+*(Pour un livrable publié par release, le lot ne porte pas de version de release (hors son numéro de dev, méthode §2, étape 6) : `v<X.Y>` se lit `<nom du lot>` dans tout ce
 prompt — branche `lot/<nom du lot>`, dossier `lots/<nom du lot>/`.)*
 
 **Tout est sur la branche du lot**, `lot/v<X.Y>` du dépôt `<owner>/<Projet>-App` ⟨— code public : le code est au dépôt public
@@ -105,7 +105,8 @@ cadrage — pour un lot de complexité faible, la ligne de base de sa forme cour
 côté dev, sans numéro tapé : sur la branche d'un correctif, partie de celle du lot remis, il donne la version suivante.
 **Aucune option de forçage, sauf `release --set <version>` écrit au cadrage, avec sa valeur**⟩. La version obtenue doit
 être celle du cadrage ; sinon, arrêt. **Un livrable
-publié par release n'a pas de version** : le lot complète seulement l'entrée « Unreleased » du `CHANGELOG` (étape 7).
+publié par release n'a pas de version de release** (hors son numéro de dev, méthode §2, étape 6) : le lot complète seulement l'entrée « Unreleased » du
+`CHANGELOG` (étape 7).
 
 **4 — Construis**, dans le clone, **ce que le cadrage commande et rien d'autre** : seulement les fichiers et les zones
 qu'il nomme. Pas de reformatage, pas d'« amélioration ». Écris comme le code autour ; le nom du lot en commentaire en
@@ -139,10 +140,14 @@ aucune capture** (elles saturent ta session).
 - **Un changement qui toucherait ce que le cadrage dit immobile**, ou une règle nouvelle : ne le fais pas ; dis-le dans
   ta réponse, cela repasse par le cadrage.
 
-**7 — L'entrée du `CHANGELOG`** : le texte que donne le cadrage, **mot pour mot**, suivi de tes lignes de fichiers en
-sous-puces.
+**7 — L'entrée du `CHANGELOG`** : le texte que donne le cadrage, **mot pour mot**, et rien d'autre — pour l'utilisateur,
+**aucune ligne de fichier, aucun chemin, aucune sous-puce** ; ce que tu as changé, fichier par fichier, va dans ton
+rapport. Pour un livrable publié par release, il se pose sous `## Unreleased`, directement, **aucun en-tête** (ni de lot ni
+de version) : méthode §2, étape 6.
 
-**8 — Le commit de livraison** (« Lot v<X.Y> — livraison »). Pas de zip à emballer : l'archive de déploiement est
+**8 — Le commit de livraison** (« Lot v<X.Y> — livraison » ⟨; code public : **le message que donne le cadrage**, rien de
+privé — ni dans le message, ni dans un nom de branche : ce qui entoure l'arbre d'un dépôt public est public, `3_GITHUB.md`
+§6 B⟩). Pas de zip à emballer : l'archive de déploiement est
 `git archive` de ce commit, que le CdP refait.
 
 **9 — Mesure à froid, sur l'archive du commit de livraison** (`git archive HEAD`, déballée dans `mesure/`). **Toutes les
@@ -168,7 +173,7 @@ prédiction.
 | P5 | ⟨tests : le compte du cadrage, tout passe⟩ | copie de `mesure/` |
 | P6 | ⟨i18n : langues égales, 0 doublon, 0 manquante⟩ | ⟨…⟩ |
 | P7 | ⛔ ⟨l'invariant du projet : inchangé sauf autorisation écrite au cadrage⟩ | ⟨…⟩ |
-| P8 | `CHANGELOG` : 0 « à compléter » ; la première entrée = la version livrée — **pour un livrable publié par release, l'entrée « Unreleased » porte le texte du cadrage** | ⟨…⟩ |
+| P8 | `CHANGELOG` : 0 « à compléter » ; la première entrée = la version livrée — **pour un livrable publié par release, l'entrée « Unreleased » porte le texte du cadrage**, sans ligne de fichier ni en-tête neuf | ⟨…⟩ |
 | P9 | écart `base` → `mesure` : **la liste exacte** des fichiers modifiés, ajoutés, retirés = celle du cadrage | ⟨…⟩ |
 | P10 | l'empreinte du code de `mesure/` ; avec une maquette, égale à celle notée à la validation | ⟨commande d'empreinte⟩ |
 | P11 | **hors du code, rien ne bouge** sauf `lots/v<X.Y>/` : `git diff --stat <base> HEAD -- banc PROMPT_DEV_<P>.md .gitattributes` est vide | le clone |

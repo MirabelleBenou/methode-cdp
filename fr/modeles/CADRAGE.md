@@ -7,7 +7,7 @@
 > livrable, par la règle de la méthode §2, étape 6, jamais `main` plus un ; le cadrage l'annonce). **La base d'un correctif
 > d'une version remise est la branche de ce lot** (le script `release` y donne la version suivante) ; si le porteur abandonne
 > la version remise, le lot part de `main` et le cadrage écrit `release --set <version>`, à la valeur de la règle. Pour un livrable
-> **publié par release**, le lot ne porte pas de version : retirer `v<X.Y>` du titre, nommer la branche et le dossier
+> **publié par release**, le lot ne porte pas de version de release (hors son numéro de dev, méthode §2, étape 6) : retirer `v<X.Y>` du titre, nommer la branche et le dossier
 > d'après le lot (`lot/<nom du lot>`, `lots/<nom du lot>/`), et le §6 complète la section « Unreleased » du `CHANGELOG`
 > — c'est elle que vérifie la porte P8 du prompt du dev — avec, si le lot produit une donnée dérivée, « À déposer après
 > la release : … » (méthode §2, étape 6).
@@ -89,7 +89,7 @@ fait, ce qu'il y voit, ce qui est hors du lot (méthode §3).⟩*
 ## §6 · Le `CHANGELOG`
 
 Texte de l'entrée, mot pour mot — *une entrée `v<X.Y>` pour un livrable déployé à chaque lot ; pour un livrable publié
-par release, il complète la section « Unreleased », sans version, et y inscrit « À déposer après la release : <quoi,
+par release, il complète la section « Unreleased », sans version de release, et y inscrit « À déposer après la release : <quoi,
 d'où, vers où> » pour toute donnée dérivée* :
 
 ```
@@ -128,7 +128,7 @@ En plus de ceux du prompt du dev :
 - [ ] Une règle de couleur mesurée sur tous les thèmes ; un libellé à la largeur la plus étroite.
 - [ ] Aucun code tout écrit.
 - [ ] La version calculée quand le lot prend le livrable (la règle de la méthode §2, étape 6, pas `main` plus un) — ou
-  aucune version, pour un livrable publié par release.
+  aucune version de release (hors le numéro de dev), pour un livrable publié par release.
 - [ ] Lot de complexité moyenne ou forte, ou dépendance nouvelle : la relecture indépendante prévue, le fichier de
   verrouillage dans la liste du §4.
 - [ ] Modèle, effort, session en tête.

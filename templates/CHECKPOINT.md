@@ -18,7 +18,8 @@ session's identifier, the one in the session attribution line of its commits)*
 > *The checkpoint states the **real** state, measured — not the hoped-for state. **Its §0 is refreshed at each closed batch**; the handover only rewrites a state that is already up to date.
 > **It fits under the cap of the method §6**: the fixed line, the baton, the state, the queue, what is needed to resume; the
 > history goes to a domain archive (`<Folder>/Archives/CHECKPOINT_<DOMAIN>_ARCHIVE_<date>.md`). Check 10 of the checker
-> flags it.*
+> flags it. **The handover does the clean-up** (method §6): history, studies handed in and closed reviews go to an
+> archive; the cap is a limit, not a target.*
 
 ---
 
@@ -34,9 +35,10 @@ session's identifier, the one in the session attribution line of its commits)*
 - **The decision log**: the next number is read in the log, never from this file ⟨; several PLs: it is reserved by a push at the moment of writing (method §1a)⟩.
 - **Open debts**: `<id>` — half a line each (every debt has its workstream, cited by its id).
 - **To do by the owner**:
-  - <tag and release to set, on which commit, with which text>;
-  - <deliverable to upload, exact name and sha256>;
-  - <merged branches to delete on GitHub: …>.
+  - <the go line of a release to give, `go release <TAG> <short commit>`>;
+  - <deliverable to upload, exact name and sha256>.
+  *(Never a branch to delete once the repository's clean-up action is tooled: it takes them away; before that, one line
+  “finished branches to delete, in a batch”.)*
 - **In flight**: `<id>` — <what is waiting for a test or an outside answer>.
 
 ---
@@ -105,7 +107,7 @@ the table a PL touches.*
 **In the `<Project>` repository** (source): <list, with their version>, the design docs (`<Folder>/Design/`).
 ⟨**The workstreams board**, with this extension: `workstreams.html` (the fixed page) and `workstreams.json` (its data),
 published together as an artifact — the link, a single one, is in method §6 and in the living-docs README; to republish
-at close, at the same link, both together.⟩
+at the handover, at the same link, both together.⟩
 **In the `<Project>-App` repository**: the code, `bench/` (v<n>), `DEV_PROMPT_<P>.md` (v<n>), `batches/…`.
 ⟨**In the project, as a reduced mirror**, with this extension: the product sheet and the checkpoints.⟩
 **In the project, written once**: <list>.

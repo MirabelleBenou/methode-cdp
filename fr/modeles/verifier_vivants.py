@@ -50,7 +50,10 @@ Les douze contrôles, dans cet ordre :
      release (R188) » : ni le hash ni le numéro de décision ne sont des versions). Une ligne d'écart par entrée en
      vol en défaut, qui nomme la plus haute des autres versions : « <id> : <version> n'est pas
      au-dessus de <autre version> (<autre id>) ». Le compte reste « <n> versions » (valeurs
-     distinctes de chantiers.yaml) ;
+     distinctes de chantiers.yaml). Une entrée en vol au numéro de dev « <PRÉFIXE>-V<x.y.z>+<n> »
+     (méthode §2, étape 6) se lit (x, y, z, n), une release « <PRÉFIXE>-V<x.y.z> » (x, y, z, 0), et ne
+     se compare qu'aux versions de même préfixe de son livrable (« X-V1.2.3+4 » passe « X-V1.2.3 » et
+     reste sous « X-V1.2.4 ») ;
   5. chantiers en vol : chaque entrée « statut: en-vol » porte un « cdp: » non vide ;
   6. tableau : la page fixe et son fichier de données (celui qui est à côté de
      « --tableau », même nom en « .json ») sont égaux à la régénération de
@@ -318,6 +321,20 @@ def nombres(version: str) -> tuple[int, ...]:
     return tuple(int(n) for n in re.findall(r"[0-9]+", m.group(0))) if m else ()
 
 
+RE_NUMERO_DEV = re.compile(r"([A-Z]+)-V([0-9]+)\.([0-9]+)\.([0-9]+)(?:\+([0-9]+))?(?!\.?[0-9])")
+
+
+def numero_dev(version: str) -> tuple[str, tuple[int, int, int, int]] | None:
+    """La forme du numéro de dev « <PRÉFIXE>-V<x>.<y>.<z>+<n> » (éventuellement suivie d'un texte) :
+    « X-V2.1.0+2 » → ("X", (2, 1, 0, 2)) ; une release sans « +n » : « X-V2.1.0 » → ("X", (2, 1, 0, 0)) ;
+    None si la valeur n'a pas cette forme."""
+    m = RE_NUMERO_DEV.match(version.strip())
+    if not m:
+        return None
+    x, y, z, n = m.groups()[1:]
+    return m.group(1), (int(x), int(y), int(z), int(n or 0))
+
+
 def controle_versions(chantiers: list[dict], archives: list[dict] | None = None):
     portees: dict[str, list[str]] = {}
     for c in chantiers:
@@ -328,7 +345,19 @@ def controle_versions(chantiers: list[dict], archives: list[dict] | None = None)
     # (b) une entrée en vol porte une version plus haute que toute autre du même livrable
     toutes = chantiers + (archives or [])
     for c in chantiers:
-        if c.get("statut") != "en-vol" or not c.get("version") or not c.get("livrable") or not nombres(c["version"]):
+        if c.get("statut") != "en-vol" or not c.get("version") or not c.get("livrable"):
+            continue
+        dev = numero_dev(c["version"]) if "+" in c["version"] else None  # une release en vol (X-V1.8.0) : comportement d'avant
+        if dev:  # numéro de dev : comparé aux seules versions du même livrable et du même préfixe
+            memes = [(numero_dev(a["version"])[1], a) for a in toutes
+                     if a is not c and a.get("livrable") == c["livrable"] and a.get("version")
+                     and numero_dev(a["version"]) and numero_dev(a["version"])[0] == dev[0]]
+            if memes:
+                cle, haute = max(memes, key=lambda t: t[0])
+                if cle >= dev[1]:
+                    details.append(f"{nom(c)} : {c['version']} n'est pas au-dessus de {haute['version']} ({nom(haute)})")
+            continue
+        if not nombres(c["version"]):
             continue
         autres = [a for a in toutes if a is not c and a.get("livrable") == c["livrable"]
                   and a.get("version") and nombres(a["version"])]

@@ -1,5 +1,5 @@
-# The server runner — a deterministic program on the production server, driven by an orders repository · v4
-### 28 October 2026 · v2 on 30 October: the orders repository, file-exchange bridge · v3 on 31 October: the orders repository cloned only after acceptance · v4: the go in one line, the order laid through a disposable clone, the wait through a common script · proven on a real project (a web application under Docker Compose and two self-contained HTML pages)
+# The server runner — a deterministic program on the production server, driven by an orders repository · v5
+### 28 October 2026 · v2 on 30 October: the orders repository, file-exchange bridge · v3 on 31 October: the orders repository cloned only after acceptance · v4: the go in one line, the order laid through a disposable clone, the wait through a common script · v5: the order laid through a common script · proven on a real project (a web application under Docker Compose and two self-contained HTML pages)
 
 *For a project whose deliverable runs **on a server the owner administers**. The PL deploys there themselves, on the
 owner's “go”, without anyone dropping a file or running a command. The rest of the method does not change: the PL
@@ -67,31 +67,29 @@ merge into main
 
 1. **An application that has users**: after an acceptance with no gap, the PL asks the owner for **a “go”** in one
    complete line, in a code block, from the very reply that says the batch ready (method §4a, step 1): the action, the
-   target (version or component) and the commit, with no order identifier — “go deployment v1.2.3 <commit>” (with the
-   board published, “, and publish the board at closing” at the end of the line); not “go” or “ok”. They quote it word
+   target (version or component) and the commit, with no order identifier — “go deployment v1.2.3 <commit>”; not “go” or
+   “ok”. They quote it word
    for word in the order's `go` field (lesson ④). **A go covers one order only**; the session's tooling refuses the write
    it has not seen asked for, and that refusal is not worked around: the order waits for a line from the owner.
 2. **They lay `ordres/<id>.json`** in the orders repository. The identifier is `YYYY-MM-DD-NN`: **the next one in the
    repository, read just before the write** (`gh api repos/<owner>/<Project>-Orders/contents/ordres --jq '.[].name'`) and
    **taken by the write**: push refused or file already there → read again, next number, **with no new go**; the PL
    gives it to the owner with the report. **They write through a disposable clone, never through the API** (the sessions'
-   proxy refuses any write through the API): the order is written to a local file outside any repository, then **one
-   single command** lays it and erases the clone on the way out, even on an error:
-   ```
-   d=$(mktemp -d /tmp/ordre.XXXXXX) && trap 'rm -rf "$d"' EXIT \
-    && git clone -q --depth 1 --filter=blob:none --sparse https://github.com/<owner>/<Project>-Orders "$d/c" \
-    && git -C "$d/c" sparse-checkout set ordres \
-    && [ ! -e "$d/c/ordres/<id>.json" ] && cp <local order> "$d/c/ordres/<id>.json" \
-    && git -C "$d/c" add ordres/<id>.json \
-    && [ "$(git -C "$d/c" diff --cached --name-status)" = "$(printf 'A\tordres/<id>.json')" ] \
-    && git -C "$d/c" commit -q -F <local message> && git -C "$d/c" push -q origin HEAD:main
-   ```
-   **An order is never written onto a file that exists** (the `[ ! -e … ]` test) and shows, before the push, only **one
-   line `A ordres/<id>.json`** — an `M` stops everything. A lesson learned the hard way: an identifier taken from a list
-   read before the `git pull` overwrote, by `cat >`, the already-played order of another session; the push refused
-   nothing (a modification, not an addition). An order is never rewritten: to correct, a new order.
+   proxy refuses any write through the API), and **through the package's common script, never through a command written
+   by hand**: the order prepared in a local file outside any repository, with `"id": "@ID@"`, then
+   `ATTRIBUTION='<the session's attribution lines>' sh <Folder>/pl_tools/poser_ordre.sh <order.json>`
+   (`templates/server-runner/poser_ordre.sh`, copied with its two values replaced and `FUSEAU` set to the owner's time
+   zone, which gives the day of the identifier). It clones, takes the day's next
+   number, writes while refusing to overwrite (an `if` that exits, and `noclobber`), refuses any commit that is not **one
+   line `A ordres/<id>.json`**, pushes, resumes at the next number on a refused push (three tries) and erases its clone
+   on the way out; its last line is the identifier, its exit code the result (at the top of the script). Lessons learned
+   the hard way: an identifier taken from a list read before the `git pull` overwrote, by `cat >`, the already-played
+   order of another session (the push refused nothing: a modification, not an addition); then a `test ! -e` under
+   `set -e`, in a command written by hand, did not stop the write. An order is never rewritten: to correct, a new order.
+   **A transfer** (`transfers/`, point 9), which the script does not do, is laid the same way through a disposable
+   clone, in one single command that erases it on the way out, its existence test inside the `&&` chain.
 3. **They read `resultats/<id>.md`** through **the package's bounded wait**, never through a hand-written loop:
-   `sh <Folder>/outils_cdp/attendre_compte_rendu.sh <id> [delay]` (`modeles/executant-serveur/attendre_compte_rendu.sh`,
+   `sh <Folder>/pl_tools/attendre_compte_rendu.sh <id> [delay]` (`templates/server-runner/attendre_compte_rendu.sh`,
    copied with its two values replaced) re-reads the report through the API every 15 s, stops at a final status or at
    240 s, prints it, and **its exit code says the status**: 0 succeeded, 1 refused, failed or interrupted, 2 no report at
    the delay (run `etat`, then tell the owner), 3 still “running” (wait again). A lesson learned the hard way: a home-made

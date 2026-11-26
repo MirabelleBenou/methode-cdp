@@ -18,7 +18,8 @@ derniers caractères de l'identifiant de la session, celui de la ligne d'attribu
 > *Le checkpoint dit l'état **réel**, mesuré — pas l'état espéré. **Son §0 se rafraîchit à chaque lot clos** ; la
 > passation ne réécrit plus qu'un état déjà à jour. **Il tient sous le plafond de la méthode §6** : la ligne fixe, le témoin, l'état, la file, ce qu'il faut pour reprendre ; l'historique part
 > à une archive du domaine (`<Dossier>/Archives/CHECKPOINT_<DOMAINE>_ARCHIVE_<date>.md`). Le contrôle 10 du vérificateur
-> le signale.*
+> le signale. **La passation fait le ménage** (méthode §6) : l'historique, les études rendues et les revues closes partent
+> en archive ; le plafond est une limite, pas une cible.*
 
 ---
 
@@ -34,9 +35,10 @@ derniers caractères de l'identifiant de la session, celui de la ligne d'attribu
 - **Le registre** : le prochain numéro se lit au registre, jamais d'après ce fichier ⟨; plusieurs CdP : il se réserve par un push au moment d'écrire (méthode §1 bis)⟩.
 - **Dettes ouvertes** : `<id>` — une demi-ligne chacune (chaque dette a son chantier, cité par son id).
 - **À faire par le porteur** :
-  - <tag et release à poser, sur quel commit, avec quel texte> ;
-  - <livrable à déposer, nom exact et sha256> ;
-  - <branches fusionnées à supprimer sur GitHub : …>.
+  - <la ligne de go d'une release à donner, `go release <TAG> <commit court>`> ;
+  - <livrable à déposer, nom exact et sha256>.
+  *(Jamais une branche à supprimer une fois l'action de ménage du dépôt outillée : elle les emporte ; avant, une ligne
+  « branches finies à supprimer, en lot ».)*
 - **En vol** : `<id>` — <ce qui attend un essai ou une réponse extérieure>.
 
 ---
@@ -105,7 +107,7 @@ touche.*
 **Au dépôt `<Projet>`** (source) : <liste, avec leur version>, les docs de design (`<Dossier>/Design/`).
 ⟨**Le tableau des chantiers**, avec cette extension : `chantiers.html` (la page fixe) et `chantiers.json` (ses données),
 publiés ensemble en artefact — le lien, un seul, est à la méthode §6 et au README des vivants ; à republier à la
-clôture, au même lien, les deux ensemble.⟩
+passation, au même lien, les deux ensemble.⟩
 **Au dépôt `<Projet>-App`** : le code, `banc/` (v<n>), `PROMPT_DEV_<P>.md` (v<n>), `lots/…`.
 ⟨**Au projet, en miroir réduit**, avec cette extension : la fiche produit et les checkpoints.⟩
 **Au projet, écrits une fois** : <liste>.
