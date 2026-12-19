@@ -17,7 +17,8 @@
 # Forme volontairement pauvre : une entrée commence par « - id: », tout le
 # reste tient sur UNE ligne « clé: valeur ». Pas de blocs repliés.
 #
-#   statut     : a-venir | a-cadrer | en-vol | dette | recette
+#   statut     : a-venir | a-cadrer | en-vol | livre | dette | recette
+#                (livre = lot d'un train livré, qui attend la validation du train ; avec `train:`, méthode §2 bis)
 #                (recette = livré et validé ; l'entrée reste le délai de la méthode §6, puis part aux archives)
 #   recette-le : la date d'entrée en recette, posée par archiver_chantiers.py (jamais écrite ni corrigée à la main) ;
 #                ce délai passé, l'entrée sort vers <Dossier>/Archives/CHANTIERS_<AAAA-MM>.yaml — la retrouver :

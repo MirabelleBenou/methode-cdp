@@ -52,7 +52,8 @@ The twelve checks, in this order:
      in flight at the dev number "<PREFIX>-V<x.y.z>+<n>" (method §2, step 6) reads (x, y, z, n), a
      release "<PREFIX>-V<x.y.z>" (x, y, z, 0), and is compared only to the versions of the same
      prefix of its deliverable ("X-V1.2.3+4" is above "X-V1.2.3" and stays below "X-V1.2.4");
-  5. workstreams in flight: every "status: in-flight" entry carries a non-empty "pl:";
+  5. workstreams in flight: every "status: in-flight" or "status: delivered" entry (a delivered batch waiting
+     for its train's validation) carries a non-empty "pl:";
   6. board: the fixed page and its data file (the one next to "--board", same name
      in ".json") are byte-identical to the regeneration of workstreams.yaml by the
      generator, made in a temporary folder under the same page name, after
@@ -75,11 +76,15 @@ The twelve checks, in this order:
      "status: in-flight" (the two namespaces are separate: a deliverable and a
      resource of the same name do not mix; an entry may carry both and then
      counts for each); (b) every "waits:" names the id of an entry that exists;
-     (c) an entry that carries "waits:" is not in "status: in-flight". The count
-     is "<n> deliverables, <r> resources, <m> in flight, <k> waiting": distinct
-     values of each field, in-flight entries that carry a deliverable or a
-     resource (an entry carrying both counts once), entries that carry "waits:".
-     This check depends on "--workstreams" only: it always runs;
+     (c) an entry that carries "waits:" is not in "status: in-flight" nor "status: delivered". The train of
+     batches (method §2a) adds: (d) a "status: delivered" entry carries a non-empty "train:" and a
+     "deliverable:" or a "resource:"; (e) for each deliverable (and each resource) that has at least one
+     "delivered" entry, all its "in-flight" and "delivered" entries carry the same "train:" and they are
+     three at most (the detail names the deliverable, the entries and their trains). A train without a
+     "delivered" entry is valid. The count is "<n> deliverables, <r> resources, <m> in flight, <l> delivered,
+     <t> trains, <k> waiting": distinct values of each field, in-flight entries that carry a deliverable or a
+     resource (an entry carrying both counts once), "delivered" entries, distinct values of "train:",
+     entries that carry "waits:". This check depends on "--workstreams" only: it always runs;
   9. checkpoints: every domain (a project lead, a scope) has a checkpoint, a free
      document one section of which carries its queue (what comes next). The check
      cross-checks that queue and the document with workstreams.yaml. It needs "--domains"; it
@@ -98,7 +103,7 @@ The twelve checks, in this order:
      with "## ", or to the end of the file. Two rules: (b) the queue cites no closed
      workstream, that is one in "status: accepted" or only archived (the archives come
      from "--archives"); (c) every entry of the domain in "status" upcoming, to-brief,
-     debt or in-flight, with no "for:" key (a message, not a subject), is cited IN THE
+     debt, in-flight or delivered, with no "for:" key (a message, not a subject), is cited IN THE
      QUEUE SECTION of the checkpoint (the same one rule (b) reads): an entry cited only
      elsewhere in the checkpoint is a gap. An empty "queue:" makes one gap line of the
      domain ("no queue section declared"); without a queue section, rule (c) looks for the
@@ -129,7 +134,7 @@ The twelve checks, in this order:
  12. entry sizes: a workstream entry or a decision log entry is re-read at every resumption; above
      its cap, its detail goes to the batch folder or to a note, and the entry only keeps the summary and
      the path. The check needs "--domains". Workstream entries measured: those of workstreams.yaml (not
-     of the archives) in "status" upcoming, to-brief, debt or in-flight, except those whose id starts
+     of the archives) in "status" upcoming, to-brief, debt, in-flight or delivered, except those whose id starts
      with "arbiter-" (the arbiter's findings are closed by fixing their cause); an entry with "for:" is
      measured. Its size is the number of UTF-8 bytes of the file's lines from its "- id:" line to the line
      before the next one, without the empty lines or those whose first non-blank character is "#" (the
@@ -179,7 +184,7 @@ RE_NON_PRINTABLE = re.compile(r"[\x00-\x08\x0b-\x1f\x7f-\x9f\u2028\u2029]")
 FORBIDDEN_STARTS = "-?:,[]{}#&*!|>'\"%@`"
 
 NOT_REQUESTED = "—  not requested"
-OPEN_STATUSES = ("upcoming", "to-brief", "debt", "in-flight")
+OPEN_STATUSES = ("upcoming", "to-brief", "debt", "in-flight", "delivered")
 DEFAULT_CAP = 10240  # bytes: a checkpoint is re-read in full at every resumption
 DEFAULT_WORKSTREAM_CAP = 1536  # bytes: a workstream entry (check 12)
 DEFAULT_LOG_CAP = 800  # characters: a decision log entry (check 12)
@@ -359,10 +364,10 @@ def check_versions(workstreams: list[dict], archives: list[dict] | None = None):
 
 
 def check_in_flight(workstreams: list[dict]):
-    in_flight = [c for c in workstreams if c.get("status") == "in-flight"]
+    in_flight = [c for c in workstreams if c.get("status") in ("in-flight", "delivered")]
     details = [f"{name(c)} (line {c['_line']}): pl missing or empty"
                for c in in_flight if not c.get("pl")]
-    return ("GAP" if details else "OK"), f"{len(in_flight)} in flight", details
+    return ("GAP" if details else "OK"), f"{sum(1 for c in in_flight if c['status'] == 'in-flight')} in flight", details
 
 
 def text_gap(wanted: bytes, got: bytes):
@@ -428,27 +433,46 @@ def check_log(workstreams: list[dict], plan: Path):
 
 
 def check_deliverables(workstreams: list[dict]):
-    # field -> value -> ids of the entries in flight; one namespace per field
-    spaces: dict[str, dict[str, list[str]]] = {"deliverable": {}, "resource": {}}
+    # field -> value -> entries in flight or delivered; one namespace per field
+    spaces: dict[str, dict[str, list[dict]]] = {"deliverable": {}, "resource": {}}
     for c in workstreams:
         for field, values in spaces.items():
             if c.get(field):
                 values.setdefault(c[field], [])
-                if c.get("status") == "in-flight":
-                    values[c[field]].append(name(c))
+                if c.get("status") in ("in-flight", "delivered"):
+                    values[c[field]].append(c)
     ids = {c["id"] for c in workstreams if c.get("id")}
-    details = [f"{field} {value}: {len(in_flight)} batches in flight ({', '.join(in_flight)})"
-               for field, values in spaces.items()
-               for value, in_flight in values.items() if len(in_flight) > 1]
+    details = []
+    for field, values in spaces.items():
+        for value, batches in values.items():
+            in_flight = [name(c) for c in batches if c.get("status") == "in-flight"]
+            if len(in_flight) > 1:
+                details.append(f"{field} {value}: {len(in_flight)} batches in flight ({', '.join(in_flight)})")
     waiting = [c for c in workstreams if c.get("waits")]
     details += [f"{name(c)} waits for {c['waits']}, which does not exist"
                 for c in waiting if c["waits"] not in ids]
-    details += [f"{name(c)} is in flight but waits for {c['waits']}"
-                for c in waiting if c.get("status") == "in-flight"]
+    details += [f"{name(c)} is {'in flight' if c.get('status') == 'in-flight' else 'delivered'} but waits for {c['waits']}"
+                for c in waiting if c.get("status") in ("in-flight", "delivered")]
+    delivered = [c for c in workstreams if c.get("status") == "delivered"]
+    details += [f"{name(c)} is delivered without a train"
+                for c in delivered if not c.get("train")]
+    details += [f"{name(c)} is delivered without a deliverable or a resource"
+                for c in delivered if not (c.get("deliverable") or c.get("resource"))]
+    for field, values in spaces.items():
+        for value, batches in values.items():
+            if not any(c.get("status") == "delivered" for c in batches):
+                continue
+            trains = {c.get("train", "") for c in batches}
+            listing = ", ".join(f"{name(c)} ({c.get('status')}, train {c.get('train') or 'missing'})" for c in batches)
+            if len(trains) > 1:
+                details.append(f"{field} {value}: different trains ({listing})")
+            if len(batches) > 3:
+                details.append(f"{field} {value}: {len(batches)} batches in the train, three at most ({listing})")
     in_flight = sum(1 for c in workstreams
                     if c.get("status") == "in-flight" and (c.get("deliverable") or c.get("resource")))
+    trains = {c["train"] for c in workstreams if c.get("train")}
     count = (f"{len(spaces['deliverable'])} deliverables, {len(spaces['resource'])} resources, "
-             f"{in_flight} in flight, {len(waiting)} waiting")
+             f"{in_flight} in flight, {len(delivered)} delivered, {len(trains)} trains, {len(waiting)} waiting")
     return ("GAP" if details else "OK"), count, details
 
 

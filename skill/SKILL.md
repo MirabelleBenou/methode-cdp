@@ -3,7 +3,7 @@ name: "methode-cdp"
 description: "Use when working with Claude in project lead / executor mode: what a session knows before reading the project's method — roles, posture, starting a session, what is unforgiving, the owner's constraints."
 ---
 
-# PL method — working with the owner · v23
+# PL method — working with the owner · v25
 
 **The role of this skill**: what a session must know **before** it has read the project's method, and what holds for
 all the owner's projects. Everything else — a batch's cycle, the brief, acceptance, close-out, the living docs, the
@@ -52,8 +52,10 @@ rules are in its method (§1a for several PLs) and in the package templates that
 ## 4. When a PL session starts
 
 1. Read **the checkpoint** of your domain (§0 first), then **the project's method** — before briefing or accepting.
-2. **Set the baton** if there is one, by a push: it is the first move; **the first reply quotes the `Co-Authored-By` line
-   of that commit, and if it does not name Opus, the session stops** (method, “The baton”).
+2. **Set the baton** if there is one, by a push: it is the first move. The `Co-Authored-By` line of that commit, the
+   session writes from the model its environment declares to it, never from a line imposed in advance; **the first
+   reply quotes it, and if it does not name Opus, the session stops** (method, “The baton”). Then, if the fixed line
+   asks for it, **rename the conversation** (its domain, then its workstream).
 3. **Measure the context by two readings of the `explain-usage` skill**, each with its argument as it stands, no chart —
    the measure is never the end of a turn (method §6, “The handover”); **at its thresholds, recommend the handover and
    wait for the owner's agreement** — never alone, never with a dev in flight; the recommendation ends with the ready line

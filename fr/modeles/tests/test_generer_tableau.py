@@ -13,7 +13,7 @@ from datetime import date
 from .outils_tests import GENERER, CasTemporaire, bloc, charger, yaml
 
 STATUTS = [("a-venir", "À venir"), ("a-cadrer", "À cadrer"), ("en-vol", "En vol"),
-           ("dette", "Dette"), ("recette", "Recetté")]
+           ("livre", "Livré"), ("dette", "Dette"), ("recette", "Recetté")]
 RE_DATE = re.compile(r"\d{2}/\d{2}/\d{4}")
 CLES_PAGE = ["id", "titre", "module", "categorie", "statut", "priorite", "complexite", "rang", "mesure", "cout", "refs"]
 LIBELLES_DEFAUT = {"ecran": "Écran", "donnees": "Données", "doc": "Documentation", "outillage": "Outillage",

@@ -43,7 +43,7 @@ import sys
 from datetime import date
 
 STATUSES = [("upcoming", "Upcoming"), ("to-brief", "To brief"), ("in-flight", "In flight"),
-            ("debt", "Debt"), ("accepted", "Accepted")]
+            ("delivered", "Delivered"), ("debt", "Debt"), ("accepted", "Accepted")]
 PRIORITIES = [("high", "High"), ("medium", "Medium"), ("low", "Low")]
 COMPLEXITIES = [("high", "High"), ("medium", "Medium"), ("low", "Low")]
 # The keys the page displays or uses (see its script): only they go into the data file.

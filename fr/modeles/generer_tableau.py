@@ -45,7 +45,7 @@ import sys
 from datetime import date
 
 STATUTS = [("a-venir", "À venir"), ("a-cadrer", "À cadrer"), ("en-vol", "En vol"),
-           ("dette", "Dette"), ("recette", "Recetté")]
+           ("livre", "Livré"), ("dette", "Dette"), ("recette", "Recetté")]
 PRIORITES = [("haut", "Important"), ("moyen", "Moyen"), ("faible", "Faible")]
 COMPLEXITES = [("forte", "Forte"), ("moyenne", "Moyenne"), ("faible", "Faible")]
 # Les clés que la page affiche ou utilise (voir son script) : seules elles vont dans le fichier de données.

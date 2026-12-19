@@ -293,7 +293,7 @@ class Contexte:
         cdp qu'il porte ; sinon au coordinateur."""
         if c is None:
             return self.coordinateur
-        if c.get("statut") == "en-vol" and c.get("cdp"):
+        if c.get("statut") in ("en-vol", "livre") and c.get("cdp"):
             return c["cdp"]
         domaine = self.domaine_de(c)
         if domaine:

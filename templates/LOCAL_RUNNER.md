@@ -1,11 +1,11 @@
-# The local runner, the fallback — Claude Code on the PC, driven by files · v2
-### 31 October 2026 (v2) · proven on a real project (screenshots of a game installed on the PC)
+# The local runner — Claude Code on the owner's PC · v3
+### 19 December 2026 (v3) · proven on a real project (nights of screenshots of a game installed on the PC, probes, surveys)
 
-> **The bridge first.** Since the Claude app offers a **bridge** when the owner's machine is linked — linked folders
-> (read, write), a terminal if one is offered, the screen through computer use, the owner validating the access in the
-> PL's conversation —, **the PL's session works on the machine itself** (method §1). **This document now
-> describes the fallback**, for when the bridge is not offered. Reason for this rank: driven by files, the runner got stuck
-> when the owner was away from their machine — screen-access requests refused, endless waiting.
+> **What changes since v2.** v2 described a fallback, driven by files, for when the Claude app's bridge was not
+> offered. On the first project, the work on the PC became long and regular enough (nights of screenshots, probes of an
+> installed game) to deserve **a domain of its own**: a Claude Code session on the PC, which executes without deciding,
+> with its checkpoint, its queue and its requests. The bridge remains the way for a short move by the PL; the dialogue
+> by files of v2 remains the fallback (§6).
 
 *For work that must run **on the owner's PC** (a game, an installed application, the screen, a piece of hardware) and
 that the PL, in the cloud, cannot execute. The rest of the method does not change: the PL briefs and accepts, the runner
@@ -15,23 +15,27 @@ executes, the owner decides.*
 
 ## 1. When to use it
 
-- **When the bridge is offered**, the PL works on the machine itself: this document is not needed.
-- **When the bridge is not offered** (the machine is not linked, or its terminal is not offered), the PL sees at best the
-  PC's folders (folders connected to the conversation: list, read, write files), but **has no terminal there**: they
-  launch nothing on the machine.
-- The PL's control of the screen does not replace a shell: terminals and editors there are click-only (no
-  typing).
-- As soon as something must be **executed** on the PC (a Python script, a program, a full-resolution screenshot) and the
-  bridge does not allow it, it goes through a **local Claude Code session**: Desktop app, Code tab, **Local** environment. That is the runner.
+- **A short move by the PL on the machine** (read a file, a screenshot, a command): the Claude app's bridge, when the
+  machine is linked (method §1). This document is not needed.
+- **Long, repeated or overnight work** (hours of screenshots, a survey of a whole game, a series of probes): **the local
+  runner**, a domain of its own (§2), a Claude Code session open on the PC.
+- **Neither bridge nor Claude Code session**: the dialogue by files of v2 (§6).
 - A batch that only touches code in a repository stays with the dev as a sub-agent, in the cloud (method §5).
 
 ## 2. The roles
 
 | | does | does not |
 |---|---|---|
-| **PL** (cloud) | writes briefs and addenda in the project space; reads the outputs; gives the green light; answers the questions; re-measures cold; files into the repository | executes nothing on the PC, at the fallback |
-| **Runner** (local Claude Code, Sonnet) | reads the brief, executes, writes its state and its questions as files, writes the report | decides nothing outside the brief; does not talk to the owner in its chat once the sync is started |
-| **The owner** | pastes **one line** per brief or addendum; accepts the permissions; makes the physical moves asked for (launch the game, a setting on screen) | does not relay messages between the two |
+| **A domain's PL, or the coordination** | writes the request (`REQUEST.md`) in the batches repository; adds it to the runner's queue; reads the result; re-measures cold; decides what comes next | executes nothing on the PC |
+| **Runner** (Claude Code on the PC, Opus) | reads the request from the repository, executes it, writes `RESULT.md` and its logs, pushes; makes the on-screen moves itself; keeps its checkpoint and its queue | decides nothing outside the request: an ambiguous point is a logged stop |
+| **The owner** | opens the session and pastes the fixed line; copies the settings when they change; makes the moves the runner cannot make (an overlay to close, an authorization) | does not relay messages; runs neither script nor command |
+
+- **The runner's queue** is filled by the PLs and the coordination, each through a workstream `for:` the runner. It is
+  ordered **from the shortest to the longest, grouped by set-up** (what needs the same game open, the same map, the same
+  setting goes together).
+- **A plan of nights** (by the coordination) when the queue exceeds a night: each night fits in a fixed window (for
+  example from 9 pm to 10 am), never a “35-hour night”; the longest last.
+- **Every reply to the owner in their language.**
 
 ## 3. The project space on the PC
 
@@ -40,63 +44,70 @@ executes, the owner decides.*
 
 ```
 <root>\<Project>\
-  README.md    this layout
-  briefs\      briefs and addenda — written by the PL, the runner does not write there
-  reports\     the runner's reports
-  tools\       the runner's scripts (+ local config.json, never published)
-  out\         data produced (stays on the PC: it is data, not code)
-  sync\        the dialogue through files (§4)
+  Exec_PC\     the folder where the runner's session opens (.claude\settings.json, the clones)
+  <domain>\    a domain's tools and data (scripts, local config.json, outputs)
 ```
 
-Only exception: what an application requires to be placed in its own folders (a hook, a configuration line), with a
-backup of the modified file and one added line at most.
+- **Requests and results live in the batches repository** (`batches/pc-<name>/REQUEST.md`, `RESULT.md`, logs), never only
+  on the PC: a PL reads them without the bridge.
+- **Heavy files** (images, archives) go through the orders repository's exchange bridge (`transfers/<domain>/`), by a
+  throwaway clone, never kept for good.
+- **Paths specific to the PC** (the application's installation, the screen size) go into a local `config.json`, ignored
+  by git, never hard-coded in published code.
+- Sole exception to an application's folders: what it requires to be placed at its end (a hook, a configuration line),
+  with a backup of the modified file and one added line at most.
 
-## 4. The synchronization protocol
+## 4. The session and its sittings
 
-Everything goes through `sync\`. The runner polls these files **every 5 s, with no time limit**.
+- **The launch**: the owner opens a new session in the Code tab of the desktop app, on the runner's folder, **in
+  automatic mode** (the mode that asks only for risky actions; never the mode that skips all permissions), and pastes
+  the runner's fixed line (`domains.yaml`).
+- **The settings** (`.claude\settings.json`) are broad but bounded: the shell allowed; refused, deleting a file,
+  forcing a push, setting a tag, rewriting history, restarting the machine (shutting it down may stay allowed, for a
+  night that ends on its own). They live in the living-docs repository; **the owner copies them when they change**: a
+  session does not write its own settings.
+- **The runner deletes nothing**: what must go is moved into a `_to_delete\` folder that the owner empties.
+- **One session, several sittings**: a session chains sittings, nights and requests as long as its context allows;
+  each sitting has its workstream entry, the baton stays the session's. **No threshold, no context measure**: the
+  automatic compaction takes care of it.
+- **A compaction**: tell the owner at the top of the reply; re-read **from the repository** the current request, the §0
+  and the queue of the checkpoint; check on the PC (files, processes, `git status`) what you believe done; then carry
+  on, night included. A running script does not suffer from it.
+- **Push before acting**: the result of what came before is pushed before any move of the night; a long script is
+  waited for until it ends, without polling its progress in a loop.
+- **In automatic mode, an action judged risky is blocked without a question**: at night, that is a stop logged in the
+  result; the sitting's plan puts what needs the owner at the hours when they are there.
 
-| file | written by | meaning |
-|---|---|---|
-| `STATUS.txt` | runner | one timestamped line rewritten at each step: `2026-10-25 13:30:02 \| WAITING_GO \| hook OK, check.png ready`. States: `WAITING_GO`, `<STEP> <n>/<total>`, `QUESTION`, `STOP`, `DONE` |
-| `check.png` (or any check file) | runner | a sample of the result **before** the bulk of the work, which the PL looks at |
-| `GO.txt` | PL | green light; the runner deletes it after reading it |
-| `QUESTION.txt` | runner | a question or a stop from the brief; `STATUS` switches to `QUESTION` |
-| `ANSWER.txt` | PL | the answer; the runner deletes it after reading it |
+## 5. The requests and the queue
 
-Rules:
-1. **No question in the runner's chat** once the sync is started: its chat is not displayed on the web and
-   the owner is not in front of it.
-2. **The PL looks at the check before giving the green light** — that is where you see a window in front of the game, a
-   wrong display mode, a wrong scale.
-3. If the runner needs the **foreground** (screenshot), it brings the application to the front itself and checks the
-   focus before each action; three failures in a row → `QUESTION`.
-4. What depends on the owner (a move, a decision): the PL asks them in their conversation, then answers through
-   `ANSWER.txt`.
+1. The PL (or the coordination) writes `batches/pc-<name>/REQUEST.md` in the batches repository: the goal, the steps, what
+   counts as success, the checks to make before the bulk of the work, what stops, the estimated duration.
+2. They open a workstream `for:` the runner and have it added to its queue (§2).
+3. The runner, at its sitting: **a check first** (a sample of the result, looked at before the bulk of the work — that
+   is where you see a window in front of the game, a wrong scale); then the work; then `RESULT.md` (which starts with
+   “What I am not sure of”) and the logs, pushed.
+4. **A failure whose cause is fixed is re-run on its own**; a failed step is re-run as it is, not another one.
+5. The PL reads the result, **re-measures cold**, and decides what comes next.
 
-## 5. The typical sequence
+## 6. The fallback by files
 
-1. The PL drops `briefs\BRIEF_<batch>.md` (form of [`templates/BRIEF.md`](BRIEF.md), plus §4 above or a reference to a
-   synchronization addendum).
-2. The owner opens a local Claude Code session **on `<root>\<Project>`**, Sonnet, effort of the brief, new session,
-   and pastes:
-   `Read briefs\BRIEF_<batch>.md and execute it strictly. You are the runner: at the slightest point that is ambiguous or outside the brief, stop and say so. Dialogue through files in sync\.`
-3. The runner prepares, writes `check.png`, switches to `WAITING_GO`.
-4. The PL looks, writes `GO.txt`, follows `STATUS` (one check about every minute, through background waits).
-5. The runner finishes, writes `reports\REPORT_<batch>.md` (which starts with “What I'm not sure about”), switches to
-   `DONE`.
-6. The PL **re-measures cold** on the outputs, looks at the renders, then files briefs and reports into the `-Batches`
-   repository and the delivered code into the code repository (review of the diff before any public repository).
-7. An addendum: the PL drops it in `briefs\`, the owner pastes one line (`Read briefs\ADDENDUM_<n>_<batch>.md and
-   apply it. Dialogue still through files.`).
+When neither the bridge nor a Claude Code session is offered to the PL, v2 remains valid: a `sync\` folder where the
+runner writes `STATUS.txt` (a timestamped line rewritten at each step) and `QUESTION.txt`, where the PL writes `GO.txt`
+and `ANSWER.txt`, polled every 5 s; no question in the runner's chat once the sync has started; the PL looks at the
+check before giving the go-ahead; the owner pastes one line per brief or addendum.
 
-## 6. Traps seen
+## 7. Traps seen
 
-- **The runner stops on a permission request** (run a command, write outside its folder, delete):
-  it is displayed only in the Desktop app. Symptom: `STATUS` frozen. The PL warns the owner, who accepts it.
-- **A window in front of the application** (the conversation, a notification) spoils a screenshot: hence the check and the
-  focus verification.
-- **A working folder opened somewhere other than the project space** forces access permissions at every
-  step: open the local session directly on `<root>\<Project>`.
-- **The runner's shell can block a deletion** when it has the target folder as its current directory.
-- **PC-specific paths** (working folder, application install, screen size) go in a local
-  `config.json` ignored by git, never hard-coded in the published code.
+- **A notification during a screenshot spoils it**: an application's banner (“task finished”) lost a whole night pass.
+  Before arming a night: notifications off and “Do not disturb” on — otherwise ask the owner and do not arm; do not
+  write to the owner during a pass.
+- **Overlays** (mouse, lighting, keyboard software) land on the screenshots: closed beforehand; the runner often cannot
+  stop them itself, it is a move for the owner, followed by a check screenshot.
+- **A screen in standby that drops out** changes the application window's size: a night resets the window itself
+  before each pass.
+- **A command file left behind** (a “quit” order set for a night) acts on the next session: before launching the
+  application, nothing pending in the commands folder.
+- **Line endings**: a Windows clone writes `CRLF` by default; the living docs are written in `LF`
+  (`core.autocrlf=false` in the runner's clones), checked before each push.
+- **An authorization requested at night has nobody to answer it**: what the sitting needs (writing into an
+  application's folder, a setting) is asked during the day, or waits for the next sitting.

@@ -54,7 +54,8 @@ Les douze contrôles, dans cet ordre :
      (méthode §2, étape 6) se lit (x, y, z, n), une release « <PRÉFIXE>-V<x.y.z> » (x, y, z, 0), et ne
      se compare qu'aux versions de même préfixe de son livrable (« X-V1.2.3+4 » passe « X-V1.2.3 » et
      reste sous « X-V1.2.4 ») ;
-  5. chantiers en vol : chaque entrée « statut: en-vol » porte un « cdp: » non vide ;
+  5. chantiers en vol : chaque entrée « statut: en-vol » ou « statut: livre » (un lot livré qui attend
+     la validation de son train) porte un « cdp: » non vide ;
   6. tableau : la page fixe et son fichier de données (celui qui est à côté de
      « --tableau », même nom en « .json ») sont égaux à la régénération de
      chantiers.yaml par le générateur, faite dans un dossier temporaire sous le
@@ -80,11 +81,15 @@ Les douze contrôles, dans cet ordre :
      une ressource de même nom ne se mélangent pas ; une entrée peut porter les
      deux et compte alors pour chacun) ; (b) chaque « attend: » désigne l'id
      d'une entrée qui existe ; (c) une entrée qui porte « attend: » n'est pas en
-     « statut: en-vol ». Le compte est « <n> livrables, <r> ressources, <m> en
-     vol, <k> en attente » : valeurs distinctes de chaque champ, entrées en vol
-     qui portent un livrable ou une ressource (une entrée qui porte les deux
-     compte une fois), entrées qui portent « attend: ». Ce contrôle ne dépend que
-     de « --chantiers » : il tourne toujours ;
+     « statut: en-vol » ni « statut: livre ». Le train de lots (méthode §2 bis) ajoute : (d) une entrée
+     « statut: livre » porte un « train: » non vide et un « livrable: » ou une « ressource: » ;
+     (e) pour chaque livrable (et chaque ressource) qui a au moins une entrée « livre », toutes ses
+     entrées « en-vol » et « livre » portent le même « train: » et elles sont trois au plus (le détail
+     nomme le livrable, les entrées et leurs trains). Un train sans entrée « livre » est valide. Le compte
+     est « <n> livrables, <r> ressources, <m> en vol, <l> livrés, <t> trains, <k> en attente » : valeurs
+     distinctes de chaque champ, entrées en vol qui portent un livrable ou une ressource (une entrée qui
+     porte les deux compte une fois), entrées « livre », valeurs distinctes de « train: », entrées qui
+     portent « attend: ». Ce contrôle ne dépend que de « --chantiers » : il tourne toujours ;
   9. checkpoints : chaque domaine (un chef de projet, un périmètre) a un checkpoint, un
      document libre dont une section porte sa file (ce qui vient ensuite). Le contrôle
      recoupe cette file et le document avec chantiers.yaml. Il demande « --domaines » ; il
@@ -104,7 +109,7 @@ Les douze contrôles, dans cet ordre :
      par « ## », ou à la fin du fichier. Deux règles : (b) la file ne cite aucun chantier
      clos, c'est-à-dire en « statut: recette » ou seulement archivé (les archives viennent
      de « --archives ») ; (c) chaque entrée du domaine en « statut » a-venir, a-cadrer,
-     dette ou en-vol, sans clé « pour: » (un message, pas un sujet), est citée DANS LA
+     dette, en-vol ou livre, sans clé « pour: » (un message, pas un sujet), est citée DANS LA
      SECTION DE LA FILE du checkpoint (la même que lit la règle (b)) : une entrée citée
      seulement ailleurs dans le checkpoint est un écart. Un « file: » vide fait une ligne
      d'écart du domaine (« aucune section de file déclarée ») ; sans section de file, la
@@ -137,7 +142,7 @@ Les douze contrôles, dans cet ordre :
  12. taille des entrées : une entrée de chantier ou du registre se relit à chaque reprise ; au-delà
      de son plafond, son détail part au dossier du lot ou à une note, l'entrée n'en garde que le
      résumé et le chemin. Le contrôle demande « --domaines ». Entrées de chantier mesurées : celles de
-     chantiers.yaml (pas des archives) en « statut » a-venir, a-cadrer, dette ou en-vol, sauf celles
+     chantiers.yaml (pas des archives) en « statut » a-venir, a-cadrer, dette, en-vol ou livre, sauf celles
      dont l'id commence par « arbitre- » (les constats de l'arbitre se ferment en corrigeant leur
      cause) ; une entrée avec « pour: » se mesure. Sa taille est le nombre d'octets UTF-8 des lignes du
      fichier depuis sa ligne « - id: » jusqu'à la ligne qui précède la suivante, sans les lignes vides
@@ -190,7 +195,7 @@ RE_NON_IMPRIMABLE = re.compile(r"[\x00-\x08\x0b-\x1f\x7f-\x9f\u2028\u2029]")
 DEBUTS_INTERDITS = "-?:,[]{}#&*!|>'\"%@`"
 
 NON_DEMANDE = "—  non demandé"
-STATUTS_OUVERTS = ("a-venir", "a-cadrer", "dette", "en-vol")
+STATUTS_OUVERTS = ("a-venir", "a-cadrer", "dette", "en-vol", "livre")
 PLAFOND_DEFAUT = 10240  # octets : un checkpoint se relit en entier à chaque reprise
 PLAFOND_CHANTIER_DEFAUT = 1536  # octets : une entrée de chantier (contrôle 12)
 PLAFOND_REGISTRE_DEFAUT = 800  # caractères : une entrée du registre (contrôle 12)
@@ -370,10 +375,10 @@ def controle_versions(chantiers: list[dict], archives: list[dict] | None = None)
 
 
 def controle_en_vol(chantiers: list[dict]):
-    en_vol = [c for c in chantiers if c.get("statut") == "en-vol"]
+    en_vol = [c for c in chantiers if c.get("statut") in ("en-vol", "livre")]
     details = [f"{nom(c)} (ligne {c['_ligne']}) : cdp absent ou vide"
                for c in en_vol if not c.get("cdp")]
-    return ("ÉCART" if details else "OK"), f"{len(en_vol)} en vol", details
+    return ("ÉCART" if details else "OK"), f"{sum(1 for c in en_vol if c['statut'] == 'en-vol')} en vol", details
 
 
 def ecart_texte(voulu: bytes, obtenu: bytes):
@@ -439,27 +444,46 @@ def controle_journal(chantiers: list[dict], journal: Path):
 
 
 def controle_livrables(chantiers: list[dict]):
-    # champ -> valeur -> ids des entrées en vol ; un espace de noms par champ
-    espaces: dict[str, dict[str, list[str]]] = {"livrable": {}, "ressource": {}}
+    # champ -> valeur -> entrées en vol ou livrées ; un espace de noms par champ
+    espaces: dict[str, dict[str, list[dict]]] = {"livrable": {}, "ressource": {}}
     for c in chantiers:
         for champ, valeurs in espaces.items():
             if c.get(champ):
                 valeurs.setdefault(c[champ], [])
-                if c.get("statut") == "en-vol":
-                    valeurs[c[champ]].append(nom(c))
+                if c.get("statut") in ("en-vol", "livre"):
+                    valeurs[c[champ]].append(c)
     ids = {c["id"] for c in chantiers if c.get("id")}
-    details = [f"{champ} {valeur} : {len(en_vol)} lots en vol ({', '.join(en_vol)})"
-               for champ, valeurs in espaces.items()
-               for valeur, en_vol in valeurs.items() if len(en_vol) > 1]
+    details = []
+    for champ, valeurs in espaces.items():
+        for valeur, lots in valeurs.items():
+            en_vol = [nom(c) for c in lots if c.get("statut") == "en-vol"]
+            if len(en_vol) > 1:
+                details.append(f"{champ} {valeur} : {len(en_vol)} lots en vol ({', '.join(en_vol)})")
     attendent = [c for c in chantiers if c.get("attend")]
     details += [f"{nom(c)} attend {c['attend']}, qui n'existe pas"
                 for c in attendent if c["attend"] not in ids]
-    details += [f"{nom(c)} est en vol mais attend {c['attend']}"
-                for c in attendent if c.get("statut") == "en-vol"]
+    details += [f"{nom(c)} est {'en vol' if c.get('statut') == 'en-vol' else 'livré'} mais attend {c['attend']}"
+                for c in attendent if c.get("statut") in ("en-vol", "livre")]
+    livres = [c for c in chantiers if c.get("statut") == "livre"]
+    details += [f"{nom(c)} est livré sans train"
+                for c in livres if not c.get("train")]
+    details += [f"{nom(c)} est livré sans livrable ni ressource"
+                for c in livres if not (c.get("livrable") or c.get("ressource"))]
+    for champ, valeurs in espaces.items():
+        for valeur, lots in valeurs.items():
+            if not any(c.get("statut") == "livre" for c in lots):
+                continue
+            trains = {c.get("train", "") for c in lots}
+            liste = ", ".join(f"{nom(c)} ({c.get('statut')}, train {c.get('train') or 'absent'})" for c in lots)
+            if len(trains) > 1:
+                details.append(f"{champ} {valeur} : trains différents ({liste})")
+            if len(lots) > 3:
+                details.append(f"{champ} {valeur} : {len(lots)} lots dans le train, trois au plus ({liste})")
     en_vol = sum(1 for c in chantiers
                  if c.get("statut") == "en-vol" and (c.get("livrable") or c.get("ressource")))
+    trains = {c["train"] for c in chantiers if c.get("train")}
     compte = (f"{len(espaces['livrable'])} livrables, {len(espaces['ressource'])} ressources, "
-              f"{en_vol} en vol, {len(attendent)} en attente")
+              f"{en_vol} en vol, {len(livres)} livrés, {len(trains)} trains, {len(attendent)} en attente")
     return ("ÉCART" if details else "OK"), compte, details
 
 

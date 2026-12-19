@@ -290,7 +290,7 @@ class Context:
         the pl it carries; otherwise to the coordinator."""
         if c is None:
             return self.coordinator
-        if c.get("status") == "in-flight" and c.get("pl"):
+        if c.get("status") in ("in-flight", "delivered") and c.get("pl"):
             return c["pl"]
         domain = self.domain_of(c)
         if domain:

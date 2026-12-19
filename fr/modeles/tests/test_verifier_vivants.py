@@ -69,7 +69,7 @@ class TestAppelDeBase(CasVerifier):
         self.assertEqual(sortie.compte(3), "2 chantiers")
         self.assertEqual(sortie.compte(4), "1 versions")
         self.assertEqual(sortie.compte(5), "0 en vol")
-        self.assertEqual(sortie.compte(8), "0 livrables, 0 ressources, 0 en vol, 0 en attente")
+        self.assertEqual(sortie.compte(8), "0 livrables, 0 ressources, 0 en vol, 0 livrés, 0 trains, 0 en attente")
         self.assertEqual(sortie.verdict(11), "OK", "le contrôle 11 tourne toujours")
         self.assertEqual(sortie.compte(11), "1 fichiers, 12 lignes lues")
 
@@ -464,6 +464,13 @@ class TestControle5EnVol(CasVerifier):
         self.assertEqual(sortie.compte(5), "1 en vol")
         self.assertEqual(sortie.details(5), ["alpha-1 (ligne 3) : cdp absent ou vide"])
 
+    def test_ecart_un_lot_livre_sans_cdp(self):
+        self.avec_chantiers(bloc("alpha-1", statut="livre", livrable="app-x", train="t1"))
+        sortie = self.verifier()
+        self.assertEqual(sortie.verdict(5), ECART)
+        self.assertEqual(sortie.compte(5), "0 en vol")
+        self.assertEqual(sortie.details(5), ["alpha-1 (ligne 3) : cdp absent ou vide"])
+
     def test_ecart_en_vol_avec_cdp_vide(self):
         self.avec_chantiers(bloc("alpha-1", statut="en-vol", cdp=""))
         self.assertEqual(self.verifier().verdict(5), ECART)
@@ -662,7 +669,7 @@ class TestControle8Livrables(CasVerifier):
             bloc("alpha-2", statut="a-venir", livrable="app-x"),
             bloc("alpha-3", statut="en-vol", cdp="Opus-CdP-Beta", ressource="machine-1"))
         self.assertEqual(sortie.verdict(8), "OK")
-        self.assertEqual(sortie.compte(8), "1 livrables, 1 ressources, 2 en vol, 0 en attente")
+        self.assertEqual(sortie.compte(8), "1 livrables, 1 ressources, 2 en vol, 0 livrés, 0 trains, 0 en attente")
 
     def test_ecart_deux_lots_en_vol_sur_un_livrable(self):
         sortie = self.controle8(
@@ -670,7 +677,7 @@ class TestControle8Livrables(CasVerifier):
             bloc("alpha-2", statut="en-vol", cdp="Opus-CdP-Beta", livrable="app-x"))
         self.assertEqual(sortie.verdict(8), ECART)
         self.assertEqual(sortie.details(8), ["livrable app-x : 2 lots en vol (alpha-1, alpha-2)"])
-        self.assertEqual(sortie.compte(8), "1 livrables, 0 ressources, 2 en vol, 0 en attente")
+        self.assertEqual(sortie.compte(8), "1 livrables, 0 ressources, 2 en vol, 0 livrés, 0 trains, 0 en attente")
 
     def test_ecart_deux_lots_en_vol_sur_une_ressource(self):
         sortie = self.controle8(
@@ -684,7 +691,7 @@ class TestControle8Livrables(CasVerifier):
             bloc("alpha-1", statut="en-vol", cdp="Opus-CdP-Alpha", livrable="commun"),
             bloc("alpha-2", statut="en-vol", cdp="Opus-CdP-Beta", ressource="commun"))
         self.assertEqual(sortie.verdict(8), "OK")
-        self.assertEqual(sortie.compte(8), "1 livrables, 1 ressources, 2 en vol, 0 en attente")
+        self.assertEqual(sortie.compte(8), "1 livrables, 1 ressources, 2 en vol, 0 livrés, 0 trains, 0 en attente")
 
     def test_une_entree_qui_porte_les_deux_compte_pour_chacun_et_une_fois_en_vol(self):
         sortie = self.controle8(
@@ -692,13 +699,13 @@ class TestControle8Livrables(CasVerifier):
             bloc("alpha-2", statut="en-vol", cdp="Opus-CdP-Beta", ressource="machine-1"))
         self.assertEqual(sortie.verdict(8), ECART)
         self.assertEqual(sortie.details(8), ["ressource machine-1 : 2 lots en vol (alpha-1, alpha-2)"])
-        self.assertEqual(sortie.compte(8), "1 livrables, 1 ressources, 2 en vol, 0 en attente")
+        self.assertEqual(sortie.compte(8), "1 livrables, 1 ressources, 2 en vol, 0 livrés, 0 trains, 0 en attente")
 
     def test_ecart_attend_un_id_qui_n_existe_pas(self):
         sortie = self.controle8(bloc("alpha-1", statut="a-venir", attend="inconnu"))
         self.assertEqual(sortie.verdict(8), ECART)
         self.assertEqual(sortie.details(8), ["alpha-1 attend inconnu, qui n'existe pas"])
-        self.assertEqual(sortie.compte(8), "0 livrables, 0 ressources, 0 en vol, 1 en attente")
+        self.assertEqual(sortie.compte(8), "0 livrables, 0 ressources, 0 en vol, 0 livrés, 0 trains, 1 en attente")
 
     def test_ecart_un_lot_en_vol_qui_attend(self):
         sortie = self.controle8(
@@ -712,7 +719,48 @@ class TestControle8Livrables(CasVerifier):
             bloc("alpha-1", statut="en-vol", cdp="Opus-CdP-Alpha", livrable="app-x"),
             bloc("alpha-2", statut="a-venir", livrable="app-x", attend="alpha-1"))
         self.assertEqual(sortie.verdict(8), "OK")
-        self.assertEqual(sortie.compte(8), "1 livrables, 0 ressources, 1 en vol, 1 en attente")
+        self.assertEqual(sortie.compte(8), "1 livrables, 0 ressources, 1 en vol, 0 livrés, 0 trains, 1 en attente")
+
+    def test_ok_un_train_un_lot_livre_et_un_en_vol(self):
+        sortie = self.controle8(
+            bloc("alpha-1", statut="livre", cdp="Opus-CdP-Alpha", livrable="app-x", train="t1"),
+            bloc("alpha-2", statut="en-vol", cdp="Opus-CdP-Alpha", livrable="app-x", train="t1"))
+        self.assertEqual(sortie.verdict(8), "OK")
+        self.assertEqual(sortie.compte(8), "1 livrables, 0 ressources, 1 en vol, 1 livrés, 1 trains, 0 en attente")
+
+    def test_ecart_un_lot_livre_sans_train(self):
+        sortie = self.controle8(bloc("alpha-1", statut="livre", cdp="Opus-CdP-Alpha", livrable="app-x"))
+        self.assertEqual(sortie.verdict(8), ECART)
+        self.assertIn("alpha-1 est livré sans train", sortie.details(8))
+
+    def test_ecart_un_lot_livre_sans_livrable_ni_ressource(self):
+        sortie = self.controle8(bloc("alpha-1", statut="livre", cdp="Opus-CdP-Alpha", train="t1"))
+        self.assertEqual(sortie.verdict(8), ECART)
+        self.assertEqual(sortie.details(8), ["alpha-1 est livré sans livrable ni ressource"])
+
+    def test_ecart_deux_trains_sur_un_livrable(self):
+        sortie = self.controle8(
+            bloc("alpha-1", statut="livre", cdp="Opus-CdP-Alpha", livrable="app-x", train="t1"),
+            bloc("alpha-2", statut="en-vol", cdp="Opus-CdP-Alpha", livrable="app-x", train="t2"))
+        self.assertEqual(sortie.verdict(8), ECART)
+        self.assertEqual(len(sortie.details(8)), 1)
+        self.assertTrue(sortie.details(8)[0].startswith("livrable app-x : trains différents"))
+
+    def test_ecart_quatre_lots_dans_un_train(self):
+        sortie = self.controle8(
+            bloc("alpha-1", statut="livre", cdp="Opus-CdP-Alpha", livrable="app-x", train="t1"),
+            bloc("alpha-2", statut="livre", cdp="Opus-CdP-Alpha", livrable="app-x", train="t1"),
+            bloc("alpha-3", statut="livre", cdp="Opus-CdP-Alpha", livrable="app-x", train="t1"),
+            bloc("alpha-4", statut="en-vol", cdp="Opus-CdP-Alpha", livrable="app-x", train="t1"))
+        self.assertEqual(sortie.verdict(8), ECART)
+        self.assertTrue(sortie.details(8)[0].startswith("livrable app-x : 4 lots dans le train, trois au plus"))
+
+    def test_ecart_un_lot_livre_qui_attend(self):
+        sortie = self.controle8(
+            bloc("alpha-1", statut="a-venir"),
+            bloc("alpha-2", statut="livre", cdp="Opus-CdP-Alpha", livrable="app-x", train="t1", attend="alpha-1"))
+        self.assertEqual(sortie.verdict(8), ECART)
+        self.assertEqual(sortie.details(8), ["alpha-2 est livré mais attend alpha-1"])
 
     def test_le_controle_8_tourne_sans_autre_option(self):
         self.avec_chantiers(bloc("alpha-1", statut="a-venir", attend="inconnu"))

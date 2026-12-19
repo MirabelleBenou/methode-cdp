@@ -97,6 +97,9 @@ domain or a series of features, handovers do the rest.
 1. **One active PL = one domain = a checkpoint of its own.** Nobody writes in someone else's checkpoint.
 2. **What is shared is written append-only** (decision log, plan, `workstreams.yaml`): no rewritten summary, no “last
    updated” line, no header version on a shared file — the history is in git.
+   **Before pushing `workstreams.yaml`**: it ends with a newline, it reads back as YAML, the addition has not stuck to
+   the last line of another domain, and **the board regenerates without stopping** (`make_board.py`) — a value outside
+   the list (a misspelt priority) stops it, and blocks it for every domain.
 3. **Whatever can be taken only once is taken by a push** (a decision number, a deliverable): a refused push is the
    only atomic operation available.
 4. **What can be computed is not written**: totals, the board. After a conflict, regenerate; never merge by hand.
@@ -140,7 +143,7 @@ accepted → the entry is written in its place. An entry carries no total: it ma
 
 **One deliverable, a single batch in flight** (the deliverable is the code repository the release comes out of; its
 version is computed in §2, step 6): the batch in flight carries in `workstreams.yaml` `status: in-flight`, `pl:`
-and `deliverable:`, and pushing that entry takes the deliverable. **Taking is checked before and after the push**:
+and `deliverable:`, and pushing that entry takes the deliverable (a train of batches keeps it until its validation: §2a). **Taking is checked before and after the push**:
 `git pull` just before; no other `in-flight` entry carries this deliverable; push of the take; then the checker (check
 8) on the up-to-date repository. Two takes: the one pushed second (the order of the commits of `workstreams.yaml`) gives
 its own back — `to-brief`, `waits:` the other — before any dev launch. *(A real case: two PLs took the same repository
@@ -300,6 +303,81 @@ pre-brief done during the other's batch**, not from two devs at the same time.
    fast-forward, never `--force`; finally **the close-out** (§6), once per batch. *(For a deliverable published by
    release, there is neither a release version (except the dev number) nor a validation in production per batch: the merge happens after acceptance, and
    the release at the owner's request — step 6.)*
+
+---
+
+## §2a · The train of batches and the quick batch
+
+*Once batches are well briefed, what slows a project down is the owner's wait between two batches, then the number of
+round trips inside a batch. The train fixes the first; the quick batch and the size of a batch fix the second.*
+
+- **The train of batches**: several small batches of one deliverable that the owner validates in a single decision. The
+  dev chains them, each started from the delivery of the previous one (its branch, not `main`); deployment and
+  validation come at the end. The owner is no longer the bottleneck between two batches.
+  - **Three batches at most, each on one subject, two at most**: a train batch carrying four stops halfway and is
+    resumed twice; it is cut in two.
+  - **The statuses**: the current batch is `in-flight`, those waiting for the train's validation are `delivered`, all
+    with `train: <train name>`; the deliverable stays taken until the train is validated (`check_living_docs.py`,
+    check 8).
+  - **Each batch is accepted as usual** (§4) and ⟨deployed at once, under a single go from the owner for the whole
+    train, pasted once at the start, which names the deliverable and the train⟩.
+  - **The full suite runs once per train**, at the last batch, and before each release (§2b).
+  - **Small neighbouring fixes leave as a train** when the owner validates them at once.
+- **The quick batch**: a text, a rule, a word to change — under 100 lines outside tests, no new screen. It is briefed
+  short, and:
+  - **the brief says, on a line of its own, what the batch runs of the suite**: “Full suite: no (batch N of the
+    train)”, “yes (last batch of the train, or release)”, or “CI of the delivered commit” where the CI runs it (§2b).
+    Requiring the full suite of a batch that is not the last of the train is a briefing mistake;
+  - **it carries only the request**: a side issue seen on the way (a flaky test, a check) goes to its workstream, never
+    into the batch.
+- **Brief what exists after reading it**: a brief that asks to move, remove or change something that exists cites it
+  from the code read at its base commit (file, function, line), never from memory. Otherwise the dev stops on a gap the
+  PL would have seen in ten seconds.
+- **The cost of a batch is its number of cycles**: each stop or addendum restarts the dev, the tests and the CI. The
+  levers, in order: one subject per batch; a validated mock-up that also settles the edge cases (a corner geometry, a
+  text that is too long, a narrow screen); fast tests (§2b).
+
+## §2b · The tests, the full suite and the CI
+
+*The test suite protects what works; it costs time at every batch. These rules keep the protection and give the time
+back.*
+
+1. **The full suite runs once per train, and before each release**: never at each batch of a train. During the dev,
+   and for a stop, only the tests of the tool or module touched. ⟨A deliverable deployed to production at each batch
+   (an application whose every batch goes to its users) keeps its full suite at each batch.⟩ An addendum that only
+   changes tests replays only the changed test files.
+2. **Where a CI (a GitHub action) runs the whole suite, it is the train's full suite**: nobody replays it in the
+   session. The dev pushes the delivery without `[skip ci]` and does not wait for it.
+   - **At acceptance, the PL reads the CI run of the delivered commit** (`gh run list --commit <sha>`): green, it
+     accepts; in progress, it waits (a local wake-up, never a scheduled task of the account); red, it does not accept
+     and pushes an addendum. An infrastructure failure (installation, machine) is re-run once; a second counts as red.
+   - **Before a release**, a commit that has not had its run gets one (`gh workflow run`).
+   - **The CI counts only if it runs the whole test folder**, at the repository's pinned versions, with the data it
+     needs. Private data for the CI of a public repository goes through **a read-only token stored as a secret** of the
+     repository (the owner creates it): an outside contribution does not see it.
+   - **It cancels its run in progress on the same branch when a new push arrives** (`concurrency:` by `github.ref`,
+     `cancel-in-progress: true`): an addendum does not leave an outdated suite holding machines.
+   - **It is split into parts** (a matrix of two or three jobs) once it exceeds a quarter of an hour; each part runs
+     its tests in parallel (`pytest-xdist`, `--dist loadfile`).
+3. **Where the CI runs, a train batch runs locally only its new tests, the tests it adapts and the repository's
+   consistency test** — the brief names them. The rest goes to the CI, which runs anyway at each push of a batch branch.
+   At the acceptance of a batch that is not the last, the PL reads the run if it has finished, without waiting for it;
+   a red outside the batch's list stops the train and goes into an addendum before the next batch. The last batch waits
+   for its green run.
+4. **The suite's duration is measured**: the report that runs it gives its duration and the ten slowest tests
+   (`--durations=10`). Beyond the threshold written in the domain's checkpoint (30 min by default), the PL opens **a
+   bench batch** — which does not change the product:
+   - **waits on a condition, never of fixed length** (wait for an element to appear or a value to change, not “sleep
+     two seconds”);
+   - **a test opens what it tests** (the tool's file), not the whole application, unless it is about the application;
+   - **the tests in parallel**, after checking that they share nothing outside their temporary folders;
+   - a domain without a CI creates one first.
+5. **No test freezes a fact of the batch**: neither the dev number, nor the position of an entry in the `CHANGELOG`,
+   nor the fingerprint of a living file. A single consistency test per repository reads them; the batch's text is
+   checked at acceptance against its expected result. The brief finds the tests touched by searching (`grep` of what
+   the batch changes), not by running them.
+6. **A budget of browser tests per batch**: the suite keeps only what protects a lasting rule, on two window sizes at
+   most; the batch's other criteria live in its bench, in the batches repository.
 
 ---
 
@@ -508,6 +586,8 @@ manual procedure, the date it went into service.⟩
 
 - **Nothing is believed, everything is measured**, on the archive unpacked cold. The gates are read as deltas.
 - **The dev pushes only their batch's branch**: never `main`, never a tag, never `--force` (dev prompt §5).
+- **A push refused by the session's environment is a stop**, never a workaround (another path, another tool, another
+  repository). **Towards a public repository, commits carry only the `Co-Authored-By` line**, without a session link.
 - **No secret nor production data in a repository** (`3_GITHUB.md` §7 of the package); **nothing is deleted without
   the owner's agreement** (§6).
 - **The version**: computed by the rule of §2 (step 6), announced in the brief ⟨; the `release` script on the dev side

@@ -3,7 +3,7 @@ name: "methode-cdp"
 description: "Méthode de collaboration avec Claude en mode chef de projet / exécutant : ce qu'une session sait avant de lire la méthode du projet — rôles, posture, démarrage d'une session, ce qui ne pardonne pas, contraintes du porteur."
 ---
 
-# Méthode CdP — collaborer avec le porteur · v23
+# Méthode CdP — collaborer avec le porteur · v25
 
 **Le rôle de cette skill** : ce qu'une session doit savoir **avant** d'avoir lu la méthode du projet, et ce qui vaut pour
 tous les projets du porteur. Tout le reste — le cycle d'un lot, le cadrage, la réception, la clôture, les vivants, la
@@ -53,8 +53,10 @@ sont dans sa méthode (§1 bis pour plusieurs CdP) et dans les modèles du packa
 
 1. Lire **le checkpoint** de son domaine (§0 d'abord), puis **la méthode du projet** — avant de cadrer ou de
    réceptionner.
-2. **Poser le témoin** s'il y en a un, par un push : c'est le premier geste ; **la première réponse cite la ligne
-   `Co-Authored-By` de ce commit, et si elle ne nomme pas Opus, la session s'arrête** (méthode, « Le témoin »).
+2. **Poser le témoin** s'il y en a un, par un push : c'est le premier geste. La ligne `Co-Authored-By` de ce commit,
+   la session l'écrit d'après le modèle que son environnement lui déclare, jamais d'après une ligne imposée d'avance ;
+   **la première réponse la cite, et si elle ne nomme pas Opus, la session s'arrête** (méthode, « Le témoin »). Puis,
+   si la ligne fixe le demande, **renommer la conversation** (son domaine, puis son chantier).
 3. **Mesurer le contexte par deux relevés de la skill `explain-usage`**, chacun avec son argument tel quel, sans graphique
    — la mesure n'est jamais une fin de tour (méthode §6, « La passation ») ; **à ses seuils, recommander la passation et
    attendre l'accord du porteur** — jamais seul, jamais avec un dev en vol ; la recommandation finit par la ligne prête

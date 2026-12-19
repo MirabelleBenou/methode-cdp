@@ -69,7 +69,7 @@ class TestBasicCall(CheckerCase):
         self.assertEqual(output.count(3), "2 workstreams")
         self.assertEqual(output.count(4), "1 versions")
         self.assertEqual(output.count(5), "0 in flight")
-        self.assertEqual(output.count(8), "0 deliverables, 0 resources, 0 in flight, 0 waiting")
+        self.assertEqual(output.count(8), "0 deliverables, 0 resources, 0 in flight, 0 delivered, 0 trains, 0 waiting")
         self.assertEqual(output.verdict(11), "OK", "check 11 always runs")
         self.assertEqual(output.count(11), "1 files, 12 lines read")
 
@@ -464,6 +464,13 @@ class TestCheck5InFlight(CheckerCase):
         self.assertEqual(output.count(5), "1 in flight")
         self.assertEqual(output.details(5), ["alpha-1 (line 3): pl missing or empty"])
 
+    def test_gap_a_delivered_batch_without_pl(self):
+        self.with_workstreams(block("alpha-1", status="delivered", deliverable="app-x", train="t1"))
+        output = self.check()
+        self.assertEqual(output.verdict(5), GAP)
+        self.assertEqual(output.count(5), "0 in flight")
+        self.assertEqual(output.details(5), ["alpha-1 (line 3): pl missing or empty"])
+
     def test_gap_in_flight_with_empty_pl(self):
         self.with_workstreams(block("alpha-1", status="in-flight", pl=""))
         self.assertEqual(self.check().verdict(5), GAP)
@@ -662,7 +669,7 @@ class TestCheck8Deliverables(CheckerCase):
             block("alpha-2", status="upcoming", deliverable="app-x"),
             block("alpha-3", status="in-flight", pl="Opus-PL-Beta", resource="machine-1"))
         self.assertEqual(output.verdict(8), "OK")
-        self.assertEqual(output.count(8), "1 deliverables, 1 resources, 2 in flight, 0 waiting")
+        self.assertEqual(output.count(8), "1 deliverables, 1 resources, 2 in flight, 0 delivered, 0 trains, 0 waiting")
 
     def test_gap_two_batches_in_flight_on_a_deliverable(self):
         output = self.check8(
@@ -670,7 +677,7 @@ class TestCheck8Deliverables(CheckerCase):
             block("alpha-2", status="in-flight", pl="Opus-PL-Beta", deliverable="app-x"))
         self.assertEqual(output.verdict(8), GAP)
         self.assertEqual(output.details(8), ["deliverable app-x: 2 batches in flight (alpha-1, alpha-2)"])
-        self.assertEqual(output.count(8), "1 deliverables, 0 resources, 2 in flight, 0 waiting")
+        self.assertEqual(output.count(8), "1 deliverables, 0 resources, 2 in flight, 0 delivered, 0 trains, 0 waiting")
 
     def test_gap_two_batches_in_flight_on_a_resource(self):
         output = self.check8(
@@ -684,7 +691,7 @@ class TestCheck8Deliverables(CheckerCase):
             block("alpha-1", status="in-flight", pl="Opus-PL-Alpha", deliverable="shared"),
             block("alpha-2", status="in-flight", pl="Opus-PL-Beta", resource="shared"))
         self.assertEqual(output.verdict(8), "OK")
-        self.assertEqual(output.count(8), "1 deliverables, 1 resources, 2 in flight, 0 waiting")
+        self.assertEqual(output.count(8), "1 deliverables, 1 resources, 2 in flight, 0 delivered, 0 trains, 0 waiting")
 
     def test_an_entry_that_carries_both_counts_for_each_and_once_in_flight(self):
         output = self.check8(
@@ -692,13 +699,13 @@ class TestCheck8Deliverables(CheckerCase):
             block("alpha-2", status="in-flight", pl="Opus-PL-Beta", resource="machine-1"))
         self.assertEqual(output.verdict(8), GAP)
         self.assertEqual(output.details(8), ["resource machine-1: 2 batches in flight (alpha-1, alpha-2)"])
-        self.assertEqual(output.count(8), "1 deliverables, 1 resources, 2 in flight, 0 waiting")
+        self.assertEqual(output.count(8), "1 deliverables, 1 resources, 2 in flight, 0 delivered, 0 trains, 0 waiting")
 
     def test_gap_waits_for_an_id_that_does_not_exist(self):
         output = self.check8(block("alpha-1", status="upcoming", waits="unknown"))
         self.assertEqual(output.verdict(8), GAP)
         self.assertEqual(output.details(8), ["alpha-1 waits for unknown, which does not exist"])
-        self.assertEqual(output.count(8), "0 deliverables, 0 resources, 0 in flight, 1 waiting")
+        self.assertEqual(output.count(8), "0 deliverables, 0 resources, 0 in flight, 0 delivered, 0 trains, 1 waiting")
 
     def test_gap_a_batch_in_flight_that_waits(self):
         output = self.check8(
@@ -712,7 +719,48 @@ class TestCheck8Deliverables(CheckerCase):
             block("alpha-1", status="in-flight", pl="Opus-PL-Alpha", deliverable="app-x"),
             block("alpha-2", status="upcoming", deliverable="app-x", waits="alpha-1"))
         self.assertEqual(output.verdict(8), "OK")
-        self.assertEqual(output.count(8), "1 deliverables, 0 resources, 1 in flight, 1 waiting")
+        self.assertEqual(output.count(8), "1 deliverables, 0 resources, 1 in flight, 0 delivered, 0 trains, 1 waiting")
+
+    def test_ok_a_train_one_batch_delivered_and_one_in_flight(self):
+        output = self.check8(
+            block("alpha-1", status="delivered", pl="Opus-PL-Alpha", deliverable="app-x", train="t1"),
+            block("alpha-2", status="in-flight", pl="Opus-PL-Alpha", deliverable="app-x", train="t1"))
+        self.assertEqual(output.verdict(8), "OK")
+        self.assertEqual(output.count(8), "1 deliverables, 0 resources, 1 in flight, 1 delivered, 1 trains, 0 waiting")
+
+    def test_gap_a_delivered_batch_without_a_train(self):
+        output = self.check8(block("alpha-1", status="delivered", pl="Opus-PL-Alpha", deliverable="app-x"))
+        self.assertEqual(output.verdict(8), GAP)
+        self.assertIn("alpha-1 is delivered without a train", output.details(8))
+
+    def test_gap_a_delivered_batch_without_deliverable_or_resource(self):
+        output = self.check8(block("alpha-1", status="delivered", pl="Opus-PL-Alpha", train="t1"))
+        self.assertEqual(output.verdict(8), GAP)
+        self.assertEqual(output.details(8), ["alpha-1 is delivered without a deliverable or a resource"])
+
+    def test_gap_two_trains_on_one_deliverable(self):
+        output = self.check8(
+            block("alpha-1", status="delivered", pl="Opus-PL-Alpha", deliverable="app-x", train="t1"),
+            block("alpha-2", status="in-flight", pl="Opus-PL-Alpha", deliverable="app-x", train="t2"))
+        self.assertEqual(output.verdict(8), GAP)
+        self.assertEqual(len(output.details(8)), 1)
+        self.assertTrue(output.details(8)[0].startswith("deliverable app-x: different trains"))
+
+    def test_gap_four_batches_in_a_train(self):
+        output = self.check8(
+            block("alpha-1", status="delivered", pl="Opus-PL-Alpha", deliverable="app-x", train="t1"),
+            block("alpha-2", status="delivered", pl="Opus-PL-Alpha", deliverable="app-x", train="t1"),
+            block("alpha-3", status="delivered", pl="Opus-PL-Alpha", deliverable="app-x", train="t1"),
+            block("alpha-4", status="in-flight", pl="Opus-PL-Alpha", deliverable="app-x", train="t1"))
+        self.assertEqual(output.verdict(8), GAP)
+        self.assertTrue(output.details(8)[0].startswith("deliverable app-x: 4 batches in the train, three at most"))
+
+    def test_gap_a_delivered_batch_that_waits(self):
+        output = self.check8(
+            block("alpha-1", status="upcoming"),
+            block("alpha-2", status="delivered", pl="Opus-PL-Alpha", deliverable="app-x", train="t1", waits="alpha-1"))
+        self.assertEqual(output.verdict(8), GAP)
+        self.assertEqual(output.details(8), ["alpha-2 is delivered but waits for alpha-1"])
 
     def test_check_8_runs_without_any_other_option(self):
         self.with_workstreams(block("alpha-1", status="upcoming", waits="unknown"))

@@ -17,7 +17,8 @@
 # Deliberately poor form: an entry starts with “- id:”, everything
 # else fits on ONE line “key: value”. No folded blocks.
 #
-#   status     : upcoming | to-brief | in-flight | debt | accepted
+#   status     : upcoming | to-brief | in-flight | delivered | debt | accepted
+#                (delivered = a train batch delivered, waiting for the train's validation; with `train:`, method §2a)
 #                (accepted = delivered and validated; the entry stays for the delay of the method §6, then goes to the archives)
 #   accepted-on: the date it became accepted, set by archive_workstreams.py (never written or corrected by hand);
 #                once that delay is over, the entry moves out to <Folder>/Archives/WORKSTREAMS_<YYYY-MM>.yaml — to find it again:

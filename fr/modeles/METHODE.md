@@ -96,6 +96,9 @@ porte un domaine ou une suite de features, les passations font le reste.
 1. **Un CdP en activité = un domaine = un checkpoint à lui.** Personne n'écrit dans le checkpoint d'un autre.
 2. **Ce qui est partagé s'écrit en ajout seul** (registre, plan, `chantiers.yaml`) : aucun récapitulatif réécrit,
    aucune ligne « dernière mise à jour », aucune version d'en-tête sur un fichier partagé — l'historique est dans git.
+   **Avant de pousser `chantiers.yaml`** : il finit par un saut de ligne, il se relit en YAML, l'ajout ne s'est pas collé
+   à la dernière ligne d'un autre domaine, et **le tableau se régénère sans arrêt** (`generer_tableau.py`) — une valeur
+   hors liste (une priorité mal écrite) l'arrête, et le bloque pour tous les domaines.
 3. **Ce qui ne se prend qu'une fois se prend par un push** (un numéro de décision, un livrable) : un push refusé est la
    seule opération atomique dont on dispose.
 4. **Ce qui se calcule ne s'écrit pas** : totaux, tableau. Après un conflit, on régénère ; on ne fusionne jamais à la main.
@@ -140,7 +143,7 @@ accepté → l'entrée se rédige à sa place. Une entrée ne porte pas de total
 
 **Un livrable, un seul lot en vol** (le livrable est le dépôt de code d'où sort la release ; sa version se calcule au
 §2, étape 6) : le lot en vol porte dans `chantiers.yaml` `statut: en-vol`, `cdp:` et `livrable:`, et pousser cette entrée
-prend le livrable. **Prendre se vérifie avant et après le push** : `git pull` juste avant ; aucune autre entrée `en-vol`
+prend le livrable (un train de lots le garde jusqu'à sa validation : §2 bis). **Prendre se vérifie avant et après le push** : `git pull` juste avant ; aucune autre entrée `en-vol`
 ne porte ce livrable ; push de la prise ; puis le vérificateur (contrôle 8) sur le dépôt à jour. Deux prises : celle
 poussée la seconde (l'ordre des commits de `chantiers.yaml`) rend la sienne — `a-cadrer`, `attend:` l'autre — avant tout
 lancement de dev. *(Cas vécu : deux CdP ont pris le même dépôt à quatre minutes d'écart ; le second a fusionné le premier,
@@ -299,6 +302,80 @@ faits pendant le lot de l'autre**, pas de deux devs en même temps.
    jamais `--force` ; enfin **la clôture** (§6), une fois par lot. *(Pour un livrable publié par release, il n'y a ni
    version de release (hors le numéro de dev) ni validation en production par lot : la fusion se fait après la réception, et la release, à la demande du
    porteur — étape 6.)*
+
+---
+
+## §2 bis · Le train de lots et le lot rapide
+
+*Ce qui ralentit un projet, une fois les lots bien cadrés, c'est l'attente du porteur entre deux lots, puis le nombre
+d'allers-retours dans un lot. Le train règle la première, le lot rapide et la taille d'un lot la seconde.*
+
+- **Le train de lots** : plusieurs petits lots d'un même livrable que le porteur valide d'une seule décision. Le dev les
+  enchaîne, chacun parti de la livraison du précédent (sa branche, pas `main`) ; le déploiement et la validation viennent
+  à la fin. Le porteur n'est plus le goulot entre deux lots.
+  - **Trois lots au plus, chacun d'un sujet, deux au plus** : un lot de train qui en porte quatre s'arrête en route et se
+    reprend deux fois ; il se coupe en deux.
+  - **Les statuts** : le lot en cours est `en-vol`, ceux qui attendent la validation du train sont `livre`, tous avec
+    `train: <nom du train>` ; le livrable reste pris jusqu'à la validation du train (`verifier_vivants.py`, contrôle 8).
+  - **Chaque lot se réceptionne comme d'habitude** (§4) et ⟨se déploie aussitôt, sous un seul go du porteur pour tout le
+    train, collé une fois au départ, qui nomme le livrable et le train⟩.
+  - **La suite entière tourne une fois par train**, au dernier lot, et avant chaque release (§2 ter).
+  - **Les petits correctifs voisins partent en train** quand le porteur les valide en une fois.
+- **Le lot rapide** : un texte, une règle, un mot à changer — moins de 100 lignes hors tests, sans écran neuf. Il
+  se cadre court, et :
+  - **le cadrage dit sur une ligne à lui ce que le lot joue de la suite** : « Suite entière : non (lot N du train) »,
+    « oui (dernier lot du train, ou release) », ou « CI du commit livré » là où la CI la fait tourner (§2 ter). Exiger la
+    suite entière d'un lot qui n'est pas le dernier du train est une faute de cadrage ;
+  - **il ne porte que la demande** : un à-côté vu en route (un test instable, une vérification) va à son chantier, jamais
+    dans le lot.
+- **Cadrer ce qui existe après l'avoir lu** : un cadrage qui demande de déplacer, de retirer ou de changer une chose
+  qui existe la cite d'après le code lu à son commit de base (fichier, fonction, ligne), jamais de mémoire. Sinon, le
+  dev s'arrête sur un écart que le CdP aurait vu en dix secondes.
+- **Le coût d'un lot, c'est son nombre de cycles** : chaque arrêt ou addendum relance le dev, les tests et la CI. Les
+  leviers, dans l'ordre : un sujet par lot ; une maquette validée qui fixe aussi les cas limites (une géométrie de coin,
+  un texte trop long, un écran étroit) ; des tests rapides (§2 ter).
+
+## §2 ter · Les tests, la suite entière et la CI
+
+*La suite de tests protège ce qui marche ; elle coûte du temps à chaque lot. Ces règles gardent la protection et
+rendent le temps.*
+
+1. **La suite entière tourne une fois par train, et avant chaque release** : jamais à chaque lot d'un train. Pendant le
+   dev, et pour un arrêt, seulement les tests de l'outil ou du module touché. ⟨Un livrable déployé en production à
+   chaque lot (une application dont chaque lot part chez les utilisateurs) garde sa suite entière à chaque lot.⟩ Un
+   addendum qui ne change que des tests ne rejoue que les fichiers de tests changés.
+2. **Là où une CI (une action GitHub) fait tourner toute la suite, elle est la suite entière du train** : personne ne
+   la rejoue dans la session. Le dev pousse sa livraison sans `[skip ci]` et ne l'attend pas.
+   - **À la réception, le CdP lit le passage de la CI du commit livré** (`gh run list --commit <sha>`) : vert, il
+     reçoit ; en cours, il attend (un réveil local, jamais une tâche planifiée du compte) ; rouge, il ne reçoit pas et
+     pousse un addendum. Un échec d'infrastructure (installation, machine) se relance une fois ; un second compte rouge.
+   - **Avant une release**, un commit qui n'a pas eu son passage se le fait donner (`gh workflow run`).
+   - **La CI ne compte que si elle fait tourner tout le dossier de tests**, aux versions épinglées du dépôt, avec les
+     données qu'il lui faut. Des données privées pour la CI d'un dépôt public passent par **un jeton en lecture seule
+     rangé en secret** du dépôt (le porteur le crée) : une contribution extérieure ne le voit pas.
+   - **Elle annule son passage en cours sur la même branche quand une poussée neuve arrive** (`concurrency:` par
+     `github.ref`, `cancel-in-progress: true`) : un addendum ne laisse pas une suite périmée tenir des machines.
+   - **Elle se coupe en parties** (une matrice de deux ou trois tâches) quand elle dépasse un quart d'heure ; chaque
+     partie fait tourner ses tests en parallèle (`pytest-xdist`, `--dist loadfile`).
+3. **Là où la CI tourne, un lot de train ne joue en local que ses tests neufs, les tests qu'il adapte et le test de
+   cohérence du dépôt** — le cadrage les nomme. Le reste passe à la CI, qui tourne de toute façon à chaque poussée d'une
+   branche de lot. À la réception d'un lot qui n'est pas le dernier, le CdP lit le passage s'il est fini, sans
+   l'attendre ; un rouge hors de la liste du lot arrête le train et part en addendum avant le lot suivant. Le dernier
+   lot attend son passage vert.
+4. **La durée de la suite se mesure** : le rapport qui la fait tourner donne sa durée et les dix tests les plus lents
+   (`--durations=10`). Au-delà du seuil écrit au checkpoint du domaine (30 min par défaut), le CdP ouvre **un lot de
+   banc** — qui ne change pas le produit :
+   - **des attentes sur une condition, jamais à durée fixe** (attendre qu'un élément apparaisse ou qu'une valeur
+     change, pas « dormir deux secondes ») ;
+   - **un test ouvre ce qu'il teste** (le fichier de l'outil), pas toute l'application, sauf s'il porte sur elle ;
+   - **les tests en parallèle**, après avoir vérifié qu'ils ne partagent rien hors de leurs dossiers temporaires ;
+   - un domaine sans CI la crée d'abord.
+5. **Aucun test ne fige un fait du lot** : ni le numéro de dev, ni la place d'une entrée au `CHANGELOG`, ni l'empreinte
+   d'un fichier vivant. Un seul test de cohérence par dépôt les lit ; le texte du lot se vérifie à la réception contre
+   son attendu. Le cadrage cherche les tests touchés par recherche (`grep` de ce que le lot change), pas en les
+   exécutant.
+6. **Un budget de tests au navigateur par lot** : la suite ne garde que ce qui protège une règle durable, sur deux
+   tailles de fenêtre au plus ; les autres critères du lot vivent dans son banc, au dépôt des lots.
 
 ---
 
@@ -506,6 +583,8 @@ procédure manuelle, la date de mise en service.⟩
 
 - **Rien ne se croit, tout se mesure**, sur l'archive déballée à froid. Les portes se lisent en deltas.
 - **Le dev ne pousse que la branche de son lot** : jamais `main`, jamais de tag, jamais `--force` (prompt du dev §5).
+- **Un push refusé par l'environnement de la session est un arrêt**, jamais un contournement (autre chemin, autre
+  outil, autre dépôt). **Vers un dépôt public, les commits ne portent que la ligne `Co-Authored-By`**, sans lien de session.
 - **Aucun secret ni donnée de production dans un dépôt** (`3_GITHUB.md` §7 du package) ; **rien ne se supprime sans
   l'accord du porteur** (§6).
 - **La version** : calculée par la règle du §2 (étape 6), annoncée au cadrage ⟨; le script `release` côté dev la donne

@@ -1,38 +1,41 @@
-# L'exécutant local, le repli — Claude Code sur le PC, piloté par fichiers · v2
-### 31 octobre 2026 (v2) · éprouvé sur un projet réel (captures d'écran d'un jeu installé sur le PC)
+# L'exécutant local — Claude Code sur le PC du porteur · v3
+### 19 décembre 2026 (v3) · éprouvé sur un projet réel (des nuits de captures d'écran d'un jeu installé sur le PC, des sondes, des relevés)
 
-> **Le pont d'abord.** Depuis que l'application Claude offre un **pont** quand la machine du porteur est reliée — dossiers
-> reliés (lire, écrire), terminal s'il est offert, écran par l'usage de l'ordinateur, le porteur validant l'accès dans la
-> conversation du CdP —, **la session du CdP travaille elle-même sur la machine** (méthode §1). **Ce
-> document décrit désormais le repli**, pour quand le pont ne s'offre pas. Raison de ce rang : piloté par fichiers,
-> l'exécutant s'est bloqué quand le porteur était loin de sa machine — demandes d'accès à l'écran refusées, attente sans fin.
+> **Ce qui change depuis la v2.** La v2 décrivait un repli, piloté par fichiers, pour quand le pont de l'application
+> Claude ne s'offrait pas. Sur le premier projet, le travail au PC est devenu assez long et assez régulier (des nuits de
+> captures, des sondes d'un jeu installé) pour mériter **un domaine à lui** : une session Claude Code au PC, qui exécute
+> sans décider, avec son checkpoint, sa file et ses demandes. Le pont reste la voie pour un geste court du CdP ; le
+> dialogue par fichiers de la v2 reste le repli (§6).
 
-*Pour le travail qui doit tourner **sur le PC du porteur** (un jeu, une application installée, l'écran, un matériel) et que le
-CdP, dans le cloud, ne peut pas exécuter. Le reste de la méthode ne change pas : le CdP cadre et réceptionne, l'exécutant
-exécute, le porteur décide.*
+*Pour le travail qui doit tourner **sur le PC du porteur** (un jeu, une application installée, l'écran, un matériel) et que
+le CdP, dans le cloud, ne peut pas exécuter. Le reste de la méthode ne change pas : le CdP cadre et réceptionne,
+l'exécutant exécute, le porteur décide.*
 
 ---
 
 ## 1. Quand s'en servir
 
-- **Quand le pont est offert**, le CdP travaille lui-même sur la machine : ce document ne sert pas.
-- **Quand le pont ne s'offre pas** (la machine n'est pas reliée, ou son terminal n'est pas offert), le CdP voit au mieux
-  les dossiers du PC (dossiers connectés à la conversation : lister, lire, écrire des fichiers), mais **n'y a pas de
-  terminal** : il ne lance rien sur la machine.
-- Le contrôle de l'écran par le CdP ne remplace pas un shell : les terminaux et éditeurs y sont en clic seulement (pas de
-  frappe).
-- Dès qu'il faut **exécuter** sur le PC (un script Python, un programme, une capture d'écran en pleine résolution) et que
-  le pont ne le permet pas, on passe par une **session Claude Code locale** : app Desktop, onglet Code, environnement
-  **Local**. C'est l'exécutant.
+- **Un geste court du CdP sur la machine** (lire un fichier, une capture, une commande) : le pont de l'application
+  Claude, quand la machine est reliée (méthode §1). Ce document ne sert pas.
+- **Un travail long, répété ou de nuit** (des heures de captures, un relevé sur tout un jeu, une suite de sondes) :
+  **l'exécutant local**, un domaine à lui (§2), une session Claude Code ouverte au PC.
+- **Ni pont ni session Claude Code** : le dialogue par fichiers de la v2 (§6).
 - Un lot qui ne touche que du code dans un dépôt reste au dev en sous-agent, dans le cloud (méthode §5).
 
 ## 2. Les rôles
 
 | | fait | ne fait pas |
 |---|---|---|
-| **CdP** (cloud) | écrit cadrages et addenda dans l'espace du projet ; lit les sorties ; donne le feu vert ; répond aux questions ; re-mesure à froid ; verse au dépôt | n'exécute rien sur le PC, au repli |
-| **Exécutant** (Claude Code local, Sonnet) | lit le cadrage, exécute, écrit son état et ses questions en fichiers, rédige le rapport | ne décide rien hors cadrage ; ne parle pas au porteur dans son chat une fois la synchro lancée |
-| **Le porteur** | colle **une ligne** par cadrage ou addendum ; accepte les autorisations ; fait les gestes physiques demandés (lancer le jeu, un réglage à l'écran) | ne relaie pas les messages entre les deux |
+| **CdP d'un domaine, ou la coordination** | écrit la demande (`DEMANDE.md`) au dépôt des lots ; l'inscrit à la file de l'exécutant ; lit le résultat ; re-mesure à froid ; décide de la suite | n'exécute rien sur le PC |
+| **Exécutant** (Claude Code au PC, Opus) | lit la demande au dépôt, l'exécute, écrit `RESULTAT.md` et ses journaux, pousse ; fait lui-même les gestes à l'écran ; tient son checkpoint et sa file | ne décide rien hors de la demande : un point ambigu est un arrêt consigné |
+| **Le porteur** | ouvre la session et colle la ligne fixe ; recopie les réglages quand ils changent ; fait les gestes que l'exécutant ne peut pas faire (une surcouche à fermer, une autorisation) | ne relaie pas les messages ; ne lance ni script ni commande |
+
+- **La file de l'exécutant** se remplit par les CdP et la coordination, chacun par un chantier `pour:` l'exécutant.
+  Elle se range **du plus court au plus long, regroupée par mise en place** (ce qui demande le même jeu ouvert, la même
+  carte, le même réglage passe ensemble).
+- **Un plan de nuits** (par la coordination) quand la file dépasse une nuit : chaque nuit tient dans une fenêtre fixe
+  (par exemple de 21 h à 10 h), jamais une « nuit de 35 heures » ; le plus long en dernier.
+- **Toute réponse au porteur dans sa langue.**
 
 ## 3. L'espace du projet sur le PC
 
@@ -41,63 +44,70 @@ exécute, le porteur décide.*
 
 ```
 <racine>\<Projet>\
-  README.md    ce rangement
-  cadrages\    cadrages et addenda — écrits par le CdP, l'exécutant n'y écrit pas
-  rapports\    rapports de l'exécutant
-  tools\       scripts de l'exécutant (+ config.json local, jamais publié)
-  out\         données produites (restent sur le PC : ce sont des données, pas du code)
-  sync\        le dialogue par fichiers (§4)
+  Exec_PC\     le dossier où s'ouvre la session de l'exécutant (.claude\settings.json, les clones)
+  <domaine>\   les outils et les données d'un domaine (scripts, config.json local, sorties)
 ```
 
-Seule exception : ce qu'une application impose de placer chez elle (un hook, une ligne de configuration), avec
-sauvegarde du fichier modifié et une ligne ajoutée au plus.
+- **Les demandes et les résultats vivent au dépôt des lots** (`lots/pc-<nom>/DEMANDE.md`, `RESULTAT.md`, journaux),
+  jamais seulement sur le PC : un CdP les lit sans le pont.
+- **Les fichiers lourds** (images, archives) passent par le pont d'échange du dépôt d'ordres (`transferts/<domaine>/`),
+  par un clone jetable, jamais gardé à demeure.
+- **Les chemins propres au PC** (installation de l'application, taille d'écran) vont dans un `config.json` local, ignoré
+  par git, jamais en dur dans un code publié.
+- Seule exception aux dossiers d'une application : ce qu'elle impose de placer chez elle (un hook, une ligne de
+  configuration), avec sauvegarde du fichier modifié et une ligne ajoutée au plus.
 
-## 4. Le protocole de synchronisation
+## 4. La session et ses séances
 
-Tout passe par `sync\`. L'exécutant interroge ces fichiers **toutes les 5 s, sans limite de durée**.
+- **Le lancement** : le porteur ouvre une session neuve dans l'onglet Code de l'application de bureau, sur le dossier de
+  l'exécutant, **en mode automatique** (le mode qui demande seulement les actions risquées ; jamais le mode qui ignore
+  toutes les autorisations), et colle la ligne fixe de l'exécutant (`domaines.yaml`).
+- **Les réglages** (`.claude\settings.json`) sont larges mais bornés : le shell permis ; refusés, effacer un fichier,
+  forcer un push, poser un tag, réécrire l'historique, redémarrer la machine (l'éteindre peut rester permis, pour une
+  nuit qui finit seule). Ils vivent au dépôt des vivants ; **le porteur les recopie quand ils changent** : une session
+  n'écrit pas ses propres réglages.
+- **L'exécutant n'efface rien** : ce qui doit partir se déplace dans un dossier `_a_effacer\` que le porteur vide.
+- **Une session, plusieurs séances** : une session enchaîne séances, nuits et demandes tant que son contexte le permet ;
+  chaque séance a son entrée de chantier, le témoin reste celui de la session. **Ni seuil ni mesure de contexte** : la
+  compaction automatique s'en charge.
+- **Une compaction** : la dire au porteur en tête de réponse ; relire **depuis le dépôt** la demande en cours, le §0 et la
+  file du checkpoint ; vérifier au PC (fichiers, processus, `git status`) ce qu'on croit fait ; puis continuer, nuit
+  comprise. Un script lancé n'en souffre pas.
+- **Pousser avant d'agir** : le résultat de ce qui précède est poussé avant tout geste de la nuit ; un script long
+  s'attend jusqu'à sa fin, sans relever l'avancement en boucle.
+- **En mode automatique, une action jugée risquée est bloquée sans question** : la nuit, c'est un arrêt consigné au
+  résultat ; le plan de séance met ce qui demande le porteur aux heures où il est là.
 
-| fichier | écrit par | sens |
-|---|---|---|
-| `STATUS.txt` | exécutant | une ligne horodatée réécrite à chaque étape : `2026-10-25 13:30:02 \| ATTENTE_GO \| hook OK, check.png prêt`. États : `ATTENTE_GO`, `<ÉTAPE> <n>/<total>`, `QUESTION`, `ARRET`, `TERMINE` |
-| `check.png` (ou tout fichier de contrôle) | exécutant | un échantillon du résultat **avant** le gros du travail, que le CdP regarde |
-| `GO.txt` | CdP | feu vert ; l'exécutant le supprime après l'avoir lu |
-| `QUESTION.txt` | exécutant | une question ou un arrêt du cadrage ; `STATUS` passe à `QUESTION` |
-| `ANSWER.txt` | CdP | la réponse ; l'exécutant la supprime après l'avoir lue |
+## 5. Les demandes et la file
 
-Règles :
-1. **Aucune question dans le chat** de l'exécutant une fois la synchro lancée : son chat ne s'affiche pas sur le web et
-   Le porteur n'est pas devant.
-2. **Le CdP regarde le contrôle avant de donner le feu vert** — c'est là qu'on voit une fenêtre devant le jeu, un
-   mauvais mode d'affichage, une échelle fausse.
-3. Si l'exécutant a besoin du **premier plan** (capture d'écran), il met lui-même l'application devant et vérifie le
-   focus avant chaque action ; trois échecs de suite → `QUESTION`.
-4. Ce qui dépend du porteur (un geste, une décision) : le CdP le lui demande dans sa conversation, puis répond par
-   `ANSWER.txt`.
+1. Le CdP (ou la coordination) écrit `lots/pc-<nom>/DEMANDE.md` au dépôt des lots : le but, les étapes, ce qui compte
+   comme réussi, les contrôles à faire avant le gros du travail, ce qui arrête, la durée estimée.
+2. Il ouvre un chantier `pour:` l'exécutant et le fait inscrire à sa file (§2).
+3. L'exécutant, à sa séance : **un contrôle d'abord** (un échantillon du résultat, regardé avant le gros du travail —
+   c'est là qu'on voit une fenêtre devant le jeu, une échelle fausse) ; puis le travail ; puis `RESULTAT.md` (qui
+   commence par « Ce dont je ne suis pas sûr ») et les journaux, poussés.
+4. **Un échec avec sa cause corrigée se relance seul** ; une étape ratée se relance telle quelle, pas une autre.
+5. Le CdP lit le résultat, **re-mesure à froid**, et décide de la suite.
 
-## 5. Le déroulé type
+## 6. Le repli par fichiers
 
-1. Le CdP dépose `cadrages\CADRAGE_<lot>.md` (forme du [`modeles/CADRAGE.md`](CADRAGE.md), plus le §4 ci-dessus ou un renvoi à un
-   addendum de synchronisation).
-2. Le porteur ouvre une session Claude Code locale **sur `<racine>\<Projet>`**, Sonnet, effort du cadrage, session neuve,
-   et colle :
-   `Lis cadrages\CADRAGE_<lot>.md et exécute-le strictement. Tu es exécutant : au moindre point ambigu ou hors cadrage, arrête-toi et dis-le. Dialogue par fichiers dans sync\.`
-3. L'exécutant prépare, écrit `check.png`, passe à `ATTENTE_GO`.
-4. Le CdP regarde, écrit `GO.txt`, suit `STATUS` (une vérification par minute environ, par des attentes en tâche de fond).
-5. L'exécutant termine, écrit `rapports\RAPPORT_<lot>.md` (qui commence par « Ce dont je ne suis pas sûr »), passe à
-   `TERMINE`.
-6. Le CdP **re-mesure à froid** sur les sorties, regarde les rendus, puis verse cadrages et rapports au dépôt `-Lots`
-   et le code livré au dépôt de code (relecture du diff avant tout dépôt public).
-7. Un addendum : le CdP le dépose dans `cadrages\`, le porteur colle une ligne (`Lis cadrages\ADDENDUM_<n>_<lot>.md et
-   applique-le. Dialogue toujours par fichiers.`).
+Quand ni le pont ni une session Claude Code ne s'offrent au CdP, la v2 reste valable : un dossier `sync\` où
+l'exécutant écrit `STATUS.txt` (une ligne horodatée réécrite à chaque étape) et `QUESTION.txt`, où le CdP écrit `GO.txt`
+et `ANSWER.txt`, interrogé toutes les 5 s ; aucune question dans le chat de l'exécutant une fois la synchro lancée ; le
+CdP regarde le contrôle avant de donner le feu vert ; le porteur colle une ligne par cadrage ou addendum.
 
-## 6. Pièges vus
+## 7. Pièges vus
 
-- **L'exécutant s'arrête sur une demande d'autorisation** (lancer une commande, écrire hors de son dossier, supprimer) :
-  elle ne s'affiche que dans l'app Desktop. Symptôme : `STATUS` figé. Le CdP prévient le porteur, qui l'accepte.
-- **Une fenêtre devant l'application** (la conversation, une notification) gâche une capture : d'où le contrôle et la
-  vérification du focus.
-- **Un dossier de travail ouvert ailleurs que dans l'espace du projet** oblige à des autorisations d'accès à chaque
-  étape : ouvrir la session locale directement sur `<racine>\<Projet>`.
-- **Le shell de l'exécutant peut bloquer une suppression** quand il a le dossier visé comme répertoire courant.
-- **Les chemins propres au PC** (dossier de travail, installation de l'application, taille d'écran) vont dans un
-  `config.json` local ignoré par git, jamais en dur dans le code publié.
+- **Une notification pendant une capture la gâche** : la bannière d'une application (« tâche terminée ») a perdu une
+  passe entière de nuit. Avant d'armer une nuit : les notifications coupées et « Ne pas déranger » actif — sinon, le
+  demander au porteur et ne pas armer ; ne pas écrire au porteur pendant une passe.
+- **Les surcouches** (logiciels de souris, d'éclairage, de clavier) se posent sur les captures : fermées avant ;
+  l'exécutant ne peut souvent pas les arrêter lui-même, c'est un geste du porteur, suivi d'une capture de contrôle.
+- **Un écran en veille qui décroche** fait changer la taille de la fenêtre de l'application : une nuit remet la fenêtre
+  elle-même avant chaque passe.
+- **Un fichier de commande laissé derrière** (un ordre « quitter » posé pour une nuit) agit sur la session suivante :
+  avant de lancer l'application, rien en attente dans le dossier des commandes.
+- **Les fins de ligne** : un clone Windows écrit en `CRLF` par défaut ; les vivants s'écrivent en `LF` (`core.autocrlf=false`
+  dans les clones de l'exécutant), contrôlés avant chaque push.
+- **Une autorisation demandée la nuit n'a personne pour y répondre** : ce que la séance demande (écrire dans le dossier
+  d'une application, un réglage) se demande le jour, ou attend la séance suivante.

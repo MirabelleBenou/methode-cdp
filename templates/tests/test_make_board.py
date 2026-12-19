@@ -13,7 +13,7 @@ from datetime import date
 from .test_tools import GENERATOR, TempCase, block, load, yaml
 
 STATUSES = [("upcoming", "Upcoming"), ("to-brief", "To brief"), ("in-flight", "In flight"),
-            ("debt", "Debt"), ("accepted", "Accepted")]
+            ("delivered", "Delivered"), ("debt", "Debt"), ("accepted", "Accepted")]
 RE_DATE = re.compile(r"\d{2}/\d{2}/\d{4}")
 PAGE_KEYS = ["id", "title", "module", "category", "status", "priority", "complexity", "rank", "basis", "cost", "refs"]
 DEFAULT_LABELS = {"screen": "Screen", "data": "Data", "doc": "Documentation", "tooling": "Tooling",
