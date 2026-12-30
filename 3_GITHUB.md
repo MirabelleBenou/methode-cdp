@@ -12,18 +12,22 @@ everything is rebuilt from the repositories.*
 | repository | visibility | holds | who writes there |
 |---|---|---|---|
 | **`<owner>/<Project>`** — the living docs | private | [`README.md`](templates/living-docs-repo/README.md); `Method/METHOD_<P>.md`; `<Folder>/`: checkpoint, decision log, plan, `workstreams.yaml`, statuses of the subprojects; `<Folder>/expected/<version>/`; `<Folder>/pl_tools/`; `<Folder>/Archives/` (frozen: the archiving of accepted workstreams writes `WORKSTREAMS_<YYYY-MM>.yaml` there, the PL the rest) | **PL sessions only** |
-| **`<owner>/<Project>-App`** — the code | private (public: §6 B) | the code at the root; `bench/`; `DEV_PROMPT_<P>.md`; `batches/<version>/`; `.gitattributes`, `.gitignore`, [`CHANGELOG.md`](templates/code-repo/CHANGELOG.md) | the PL on `main` (merge, brief); the dev on the branch of its batch |
+| **`<owner>/<Project>-App`** — the code | **public** (or private, if you choose so) | the code at the root; `bench/` if it names no one; `.gitattributes`, `.gitignore`, [`CHANGELOG.md`](templates/code-repo/CHANGELOG.md) | the PL on `main` (merge); the dev on the branch of its batch |
+| **`<owner>/<Project>-Batches`** — the batches | private | `DEV_PROMPT_<P>.md` at the root; `batches/<version>/`: brief, addenda, stops, report, mock-up | the PL (prompt, brief, addenda); the dev on the branch of its batch (stops, report) |
 
-**The code repository is public** (GitHub Pages, open license): **the dev prompt and `batches/` never go there** — they
-name the owner, describe the method and cite the decision log. They go into a third, private repository (§6 B). A file
+**The code repository is public**, the usual case (GitHub Pages, open license): **the dev prompt and `batches/` never go there** — they
+name the owner, describe the method and cite the decision log. They go into the batches repository, private (the circuit: §6 B). A file
 pushed to a public repository stays there in the history even if removed afterwards: the rule holds **from the first
 commit**.
 
-**Why two repositories**: the dev reads the whole code repository; the acceptance expected results, the pending decisions
+**The code stays private**: `<Project>-App` is private, and the batches repository becomes optional; without it, the dev
+prompt and `batches/` live in `<Project>-App`, on the same branches.
+
+**Why the living docs are apart**: the dev reads the whole code repository and the batches one; the acceptance expected results, the pending decisions
 and the other workstreams are therefore elsewhere, in the living docs, which stay with the PL. **The dev does not read
 them — that is a rule of its prompt, not a wall**: it inherits the session's repositories ([`CLAUDE_DEPENDENCIES.md`](CLAUDE_DEPENDENCIES.md)).
 
-**A third family, optional — the orders repository**: when the project has a production server and a server runner
+**One more family, optional — the orders repository**: when the project has a production server and a server runner
 ([`templates/SERVER_RUNNER.md`](templates/SERVER_RUNNER.md)), the PL deploys there through orders.
 
 | repository | visibility | holds | who writes there |
@@ -36,25 +40,27 @@ push, like a decision number.
 
 ---
 
-## 2 · The structure of the code repository
+## 2 · The structure of the code repository and the batches repository
 
 ```
 <Project>-App/
 ├── <the delivered code>       ← exactly what the deployment archive holds
 ├── CHANGELOG.md               ← in the archive
 ├── bench/                     ← export-ignore: the measuring tooling, its README first
-├── DEV_PROMPT_<P>.md          ← export-ignore: the dev's standing command
-├── batches/                   ← export-ignore
-│   └── v<X.Y>/            ← or <batch name>/ for a deliverable published by release (no release version per batch)
-│       ├── BRIEF.md           ← the PL, a single commit on the batch's branch
-│       ├── ADDENDUM_<n>.md    ← the PL, to lift a stop or a gap, before hand-over
-│       ├── STOP_<n>.md        ← the dev, before stopping
-│       ├── MOCKUP_<n>.md      ← the dev, before stopping on a requested mock-up (one line per image, the fingerprint of the rendered code)
-│       ├── DEV_REPORT.md      ← the dev, after the delivery commit
-│       └── mock-up/            ← the PL's mock-up, or the images the dev renders and the PL shows
 ├── .github/workflows/release.yml, tools/release.py  ← export-ignore: the release action (deliverable published by release)
 ├── .gitattributes             ← export-ignore of itself too
 └── .gitignore
+
+<Project>-Batches/             ← private; without it (private code), these two entries live in <Project>-App, as export-ignore
+├── DEV_PROMPT_<P>.md          ← the dev's standing command
+└── batches/
+    └── v<X.Y>/            ← or <batch name>/ for a deliverable published by release (no release version per batch)
+        ├── BRIEF.md           ← the PL, a single commit on the batch's branch
+        ├── ADDENDUM_<n>.md    ← the PL, to lift a stop or a gap, before hand-over
+        ├── STOP_<n>.md        ← the dev, before stopping
+        ├── MOCKUP_<n>.md      ← the dev, before stopping on a requested mock-up (one line per image, the fingerprint of the rendered code)
+        ├── DEV_REPORT.md      ← the dev, after the delivery commit
+        └── mock-up/            ← the PL's mock-up, or the images the dev renders and the PL shows
 ```
 
 **`.gitattributes`** (template in `templates/code-repo/`):
@@ -74,6 +80,10 @@ it. It is what the dev measures, what the PL re-measures, and what you deploy �
 ---
 
 ## 3 · The circuit of a batch, through the branches
+
+*With the batches repository, the batch's branch exists in both repositories, under the same name: the brief, the
+addenda, the stops and the report are pushed to `<Project>-Batches`, the code and its delivery to `<Project>-App` (§6 B).
+Without it, everything fits on a single branch, as below.*
 
 ```
 main ────●──────────────────────────────────────────●  (fast-forward after your validation)
@@ -167,7 +177,7 @@ live there under `deliverables/`, versioned by commit. No dev sub-agent if the P
 “the PL does not write what is delivered” applies to code, not to documentation, which the PL may edit with your
 authorization.
 
-**B · Public code** (open license, GitHub Pages): **three repositories**, which you create empty before the bootstrap.
+**B · Public code, the usual case** (open license, GitHub Pages): **three repositories**, which you create empty before the bootstrap.
 
 | repository | visibility | holds |
 |---|---|---|

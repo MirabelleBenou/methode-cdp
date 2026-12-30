@@ -12,17 +12,21 @@ reconstitue depuis les dépôts.*
 | dépôt | visibilité | porte | qui y écrit |
 |---|---|---|---|
 | **`<owner>/<Projet>`** — les vivants | privé | [`README.md`](modeles/depot-vivants/README.md) ; `Methode/METHODE_<P>.md` ; `<Dossier>/` : checkpoint, registre, plan, `chantiers.yaml`, statuts des sous-projets ; `<Dossier>/attendus/<version>/` ; `<Dossier>/outils_cdp/` ; `<Dossier>/Archives/` (figées : l'archivage des chantiers en recette y écrit `CHANTIERS_<AAAA-MM>.yaml`, le CdP le reste) | **les sessions de CdP seules** |
-| **`<owner>/<Projet>-App`** — le code | privé (public : §6 B) | le code à la racine ; `banc/` ; `PROMPT_DEV_<P>.md` ; `lots/<version>/` ; `.gitattributes`, `.gitignore`, [`CHANGELOG.md`](modeles/depot-app/CHANGELOG.md) | le CdP sur `main` (fusion, cadrage) ; le dev sur la branche de son lot |
+| **`<owner>/<Projet>-App`** — le code | **public** (ou privé, si tu le choisis) | le code à la racine ; `banc/` s'il ne nomme personne ; `.gitattributes`, `.gitignore`, [`CHANGELOG.md`](modeles/depot-app/CHANGELOG.md) | le CdP sur `main` (fusion) ; le dev sur la branche de son lot |
+| **`<owner>/<Projet>-Lots`** — les lots | privé | `PROMPT_DEV_<P>.md` à la racine ; `lots/<version>/` : cadrage, addenda, arrêts, rapport, maquette | le CdP (prompt, cadrage, addenda) ; le dev sur la branche de son lot (arrêts, rapport) |
 
-**Le dépôt de code est public** (GitHub Pages, licence ouverte) : **le prompt du dev et `lots/` n'y vont jamais** — ils
-nomment le porteur, décrivent la méthode et citent le registre. Ils vont dans un troisième dépôt, privé (§6 B). Un fichier
+**Le dépôt de code est public**, le cas courant (GitHub Pages, licence ouverte) : **le prompt du dev et `lots/` n'y vont jamais** — ils
+nomment le porteur, décrivent la méthode et citent le registre. Ils vont au dépôt des lots, privé (le circuit : §6 B). Un fichier
 poussé sur un dépôt public y reste dans l'historique même retiré ensuite : la règle vaut **dès le premier commit**.
 
-**Pourquoi deux dépôts** : le dev lit tout le dépôt de code ; les attendus de la réception, les décisions en cours et
+**Le code reste privé** : `<Projet>-App` est privé, et le dépôt des lots devient facultatif ; sans lui, le prompt du dev et
+`lots/` vivent dans `<Projet>-App`, sur les mêmes branches.
+
+**Pourquoi les vivants à part** : le dev lit tout le dépôt de code et celui des lots ; les attendus de la réception, les décisions en cours et
 les autres chantiers sont donc ailleurs, aux vivants, qui restent au CdP. **Le dev ne les lit pas — c'est une règle de son
 prompt, pas un mur** : il hérite des dépôts de la session ([`DEPENDANCES_CLAUDE.md`](DEPENDANCES_CLAUDE.md)).
 
-**Une troisième famille, facultative — le dépôt d'ordres** : quand le projet a un serveur de production et un exécutant
+**Une famille de plus, facultative — le dépôt d'ordres** : quand le projet a un serveur de production et un exécutant
 serveur ([`modeles/EXECUTANT_SERVEUR.md`](modeles/EXECUTANT_SERVEUR.md)), le CdP y déploie par des ordres.
 
 | dépôt | visibilité | porte | qui y écrit |
@@ -35,25 +39,27 @@ prend par le push, comme un numéro de décision.
 
 ---
 
-## 2 · La structure du dépôt de code
+## 2 · La structure du dépôt de code et du dépôt des lots
 
 ```
 <Projet>-App/
 ├── <le code livré>            ← exactement ce que porte l'archive de déploiement
 ├── CHANGELOG.md               ← dans l'archive
 ├── banc/                      ← export-ignore : l'outillage de mesure, son README d'abord
-├── PROMPT_DEV_<P>.md          ← export-ignore : la commande permanente du dev
-├── lots/                      ← export-ignore
-│   └── v<X.Y>/            ← ou <nom du lot>/ pour un livrable publié par release (sans version de release par lot)
-│       ├── CADRAGE.md         ← le CdP, un seul commit sur la branche du lot
-│       ├── ADDENDUM_<n>.md    ← le CdP, pour lever un arrêt ou un écart, avant la remise
-│       ├── ARRET_<n>.md       ← le dev, avant de s'arrêter
-│       ├── MAQUETTE_<n>.md    ← le dev, avant de s'arrêter sur une maquette demandée (une ligne par image, l'empreinte du code rendu)
-│       ├── RAPPORT_DEV.md     ← le dev, après le commit de livraison
-│       └── maquette/          ← la maquette du CdP, ou les images que le dev rend et que le CdP montre
 ├── .github/workflows/release.yml, outils/release.py  ← export-ignore : l'action de release (livrable publié par release)
 ├── .gitattributes             ← export-ignore de lui-même aussi
 └── .gitignore
+
+<Projet>-Lots/                 ← privé ; sans lui (code privé), ces deux entrées vivent dans <Projet>-App, en export-ignore
+├── PROMPT_DEV_<P>.md          ← la commande permanente du dev
+└── lots/
+    └── v<X.Y>/            ← ou <nom du lot>/ pour un livrable publié par release (sans version de release par lot)
+        ├── CADRAGE.md         ← le CdP, un seul commit sur la branche du lot
+        ├── ADDENDUM_<n>.md    ← le CdP, pour lever un arrêt ou un écart, avant la remise
+        ├── ARRET_<n>.md       ← le dev, avant de s'arrêter
+        ├── MAQUETTE_<n>.md    ← le dev, avant de s'arrêter sur une maquette demandée (une ligne par image, l'empreinte du code rendu)
+        ├── RAPPORT_DEV.md     ← le dev, après le commit de livraison
+        └── maquette/          ← la maquette du CdP, ou les images que le dev rend et que le CdP montre
 ```
 
 **`.gitattributes`** (modèle dans `modeles/depot-app/`) :
@@ -73,6 +79,10 @@ C'est elle que le dev mesure, que le CdP remesure, et que tu déploies — la m�
 ---
 
 ## 3 · Le circuit d'un lot, par les branches
+
+*Avec le dépôt des lots, la branche du lot existe dans les deux dépôts, sous le même nom : le cadrage, les addenda, les
+arrêts et le rapport se poussent à `<Projet>-Lots`, le code et sa livraison à `<Projet>-App` (§6 B). Sans lui, tout tient
+sur une seule branche, comme ci-dessous.*
 
 ```
 main ──●────────────────────────────────────────────●  (avance rapide après ta validation)
@@ -165,7 +175,7 @@ sert que tant que rien n'a été remis ni déployé.
 sous `livrables/`, versionnés par commit. Pas de dev en sous-agent si le CdP ne produit que des documents — la règle « le
 CdP n'écrit pas le livré » s'applique au code, pas à la documentation, que le CdP peut éditer sur ton autorisation.
 
-**B · Code public** (licence ouverte, GitHub Pages) : **trois dépôts**, que tu crées vides avant l'amorçage.
+**B · Code public, le cas courant** (licence ouverte, GitHub Pages) : **trois dépôts**, que tu crées vides avant l'amorçage.
 
 | dépôt | visibilité | porte |
 |---|---|---|

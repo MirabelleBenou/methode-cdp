@@ -1,7 +1,7 @@
 # PROMPT D'AMORÇAGE — le premier message de la première session de CdP
 
 *À coller dans une conversation neuve **avec Opus**, dans le projet claude.ai, une fois les dépôts créés vides sur
-GitHub (deux, ou trois si le code sera public : [`NOYAU.md`](NOYAU.md) §2 et §6) et les instructions du projet posées. Remplace les
+GitHub (trois, ou deux si le code reste privé : [`NOYAU.md`](NOYAU.md) §2) et les instructions du projet posées. Remplace les
 `<…>`, et garde dans le bloc la seule ligne de dépôts qui correspond à ton projet. Le CdP fait tout le reste : tu réponds à ses
 questions.*
 
@@ -15,8 +15,8 @@ Tu es le chef de projet (CdP) de ce projet, sous la méthode CdP (skill methode-
 Le package méthode est au dépôt public MirabelleBenou/methode-cdp, dossier fr/ : rattache-le en lecture (add_repo) et clone-le <ou : il est joint à ce message, en zip>. Lis NOYAU.md, et rien d'autre d'emblée : chaque modèle (modeles/…) se lit au moment de le remplir, et un autre document du package seulement quand une question l'exige.
 
 <Garde une seule des deux lignes suivantes et efface l'autre.>
+<Code public, le cas courant :> Les trois dépôts sont créés et vides : <owner>/<Projet> (les vivants, privé), <owner>/<Projet>-App (le code, public) et <owner>/<Projet>-Lots (privé : le prompt du dev et les dossiers de lots — cadrages, rapports —, qui ne vont jamais dans un dépôt public). Rattache-les (add_repo, accès push), un clone à la fois.
 <Code privé :> Les deux dépôts sont créés et vides : <owner>/<Projet> (les vivants, privé) et <owner>/<Projet>-App (le code, privé). Rattache-les (add_repo, accès push), un clone à la fois.
-<Code public :> Les trois dépôts sont créés et vides : <owner>/<Projet> (les vivants, privé), <owner>/<Projet>-App (le code, public) et <owner>/<Projet>-Lots (privé : le prompt du dev et les dossiers de lots — cadrages, rapports —, qui ne vont jamais dans un dépôt public). Rattache-les (add_repo, accès push), un clone à la fois.
 
 Ce que je veux construire : <description : le produit, les utilisateurs, la stack si tu as une préférence, les contraintes (hors ligne, hébergement, public ou privé), ce que tu as déjà>.
 

@@ -18,7 +18,7 @@ Project: <one to three sentences: what you want to build, for whom, in what cont
 I expect the Opus AIs to help me as project lead, with recommendations not only on the code approach but also on the visual / creative side. We apply the PL method (skill methode-cdp), refined by the project's method, which prevails: the PL decides with me, writes the briefs, launches the dev itself as a sub-agent and accepts; I talk only to the PL.
 
 Current state: <Folder>/CHECKPOINT_<P>.md. Decisions: <Folder>/DECISION_LOG_<P>.md. Workstreams: <Folder>/workstreams.yaml. Plan: <Folder>/PLAN_<P>.md. Method: Method/METHOD_<P>.md.
-These files are in the private repository <owner>/<Project><, and mirrored in this project, copied over by the PL at every close-out — only with the mirror extension>. The code is on GitHub: <owner>/<Project>-App (private)<, and <public repository> (public)>. The dev prompt lives at the root of the code repository <Project>-App (of <Project>-Batches when the code is public).
+These files are in the private repository <owner>/<Project><, and mirrored in this project, copied over by the PL at every close-out — only with the mirror extension>. The code is on GitHub: <owner>/<Project>-App (public <or private>). The dev prompt and the batches (briefs, reports) are in <owner>/<Project>-Batches (private) <private code without a batches repository: at the root of <Project>-App>.
 
 <If the project drives your machine (a game, an application, the screen): On my PC, all of a project's work lives under <root>\<Project>\ (never in an application's folders). Whatever runs on the PC goes through the PL's own session, through the Claude app's bridge (linked folders, a terminal if one is offered, the screen, which I validate); a local Claude Code session driven by files is only a fallback.>
 
@@ -29,7 +29,7 @@ A simple question, a piece of advice or a feasibility study: answer directly, wi
 
 ## The text (short version, project without code or at the start)
 
-*For the start: you have created the two empty repositories on GitHub (a session cannot create a repository), but the
+*For the start: you have created the three empty repositories on GitHub (a session cannot create a repository), but the
 living docs do not exist yet. The bootstrap session fills the repositories, then gives you back the full version to
 paste in place of this one.*
 
@@ -38,7 +38,7 @@ paste in place of this one.*
 
 Project: <what you want to build>.
 
-I expect the Opus AIs to help me as project lead (code and visual / creative side). We apply the PL method (skill methode-cdp). The project is being bootstrapped: the repositories <owner>/<Project> (living docs) and <owner>/<Project>-App (code) are created empty; the first PL session fills them.
+I expect the Opus AIs to help me as project lead (code and visual / creative side). We apply the PL method (skill methode-cdp). The project is being bootstrapped: the repositories <owner>/<Project> (living docs, private), <owner>/<Project>-App (code, public) and <owner>/<Project>-Batches (batches, private) are created empty; the first PL session fills them.
 ```
 
 ---

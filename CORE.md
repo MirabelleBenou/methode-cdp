@@ -1,5 +1,5 @@
 # CORE — the PL method for a project with a single PL
-### 1 November 2026 · the document that is enough to start · mode A (`GUIDE.md` §2a)
+### 30 December 2026 · the document that is enough to start · mode A (`GUIDE.md` §2a)
 
 *Alone with a PL, read this first; each template is read when it is filled in. The rest of the package is added when a
 sign you have lived through calls for it (the table, at the end). The terms are in [`GLOSSARY.md`](GLOSSARY.md).*
@@ -31,12 +31,25 @@ sign you have lived through calls for it (the table, at the end). The terms are 
 dev, the practical conditions of its command override the brief, which overrides the dev prompt for what the batch does.
 
 **Your moves, before the first session**:
-1. On GitHub, **create two empty private repositories**: `<Project>` (the living docs) and `<Project>-App` (the code);
-   turn on **secret protection at push** for the account — it only blocks pushes to **public** repositories; for a
-   private repository, it only exists in a **paid organization** (GitHub Team or Enterprise), not on a personal account.
-   **Protect `main` against force-push and deletion**: on a free account, GitHub does not apply branch rules to private
-   repositories, **GitHub Pro (a few dollars a month) applies them**; without it, in mode A, the only technical
-   safeguard is the test bench's secret scan (gate P12 of the dev prompt; [`3_GITHUB.md`](3_GITHUB.md) §5).
+1. On GitHub, **create three empty repositories**:
+
+   | repository | visibility | holds |
+   |---|---|---|
+   | `<Project>` | **private** | the living docs: the method, the checkpoint, the decision log, the plan, the workstreams |
+   | `<Project>-App` | **public** | the code, its tests, its `CHANGELOG` — and nothing else |
+   | `<Project>-Batches` | **private** | the dev prompt, and one folder per batch: brief, stops, report |
+
+   **Nothing private enters `<Project>-App`, from the first commit**: no real name, no data, no brief, no decision
+   number. What is pushed there stays in the history, even if removed afterwards ([`3_GITHUB.md`](3_GITHUB.md) §6 B).
+   *Your code must stay private? Create `<Project>-App` as private; `<Project>-Batches` becomes optional: without it, the
+   dev prompt and the batch folders live in `<Project>-App`.*
+
+   Then turn on **secret protection at push** for the account, and **protect `main` against force-push and deletion**. On
+   a free account, GitHub applies these two safeguards to **public** repositories only: `<Project>-App` has them, the two
+   private ones do not. **GitHub Pro (a few dollars a month) also protects the `main` of private repositories**; secret
+   protection for a private repository requires a **paid organization** (GitHub Team or Enterprise). For private code, the
+   only technical safeguard against a secret is therefore the test bench's scan (gate P12 of the dev prompt;
+   `3_GITHUB.md` §5).
 2. On claude.ai, **create the project**; paste into its instructions
    [`1_PROJECT_INSTRUCTIONS.md`](1_PROJECT_INSTRUCTIONS.md) (short version), the `<…>` filled in.
 3. **Customize the skill** ([`skill/SKILL.md`](skill/SKILL.md): its §1 and §8 describe you) and install it in your
@@ -47,7 +60,7 @@ dev, the practical conditions of its command override the brief, which overrides
 **What the PL creates at bootstrap, in mode A**: in the living-docs repository, a README, the project's method, the
 checkpoint, the decision log, the plan (and its version log), `workstreams.yaml`, and the scripts copied from the
 package (`archive_workstreams.py`, `make_board.py` for later); in the code repository,
-`.gitattributes`, `.gitignore`, the `CHANGELOG` and the dev prompt. Nothing else without a sign.
+`.gitattributes`, `.gitignore` and the `CHANGELOG`; in the batches repository, the dev prompt. Nothing else without a sign.
 
 ## 3 · The cycle of a batch
 
@@ -56,10 +69,10 @@ it, no gate can be measured. The first product batch comes next.
 
 1. **The study**: the PL measures the actual state (never the assumed one) and decides with you.
 2. **The brief**: a single self-contained document — what the batch does, **what does not move**, the exact list of
-   allowed files, criteria **as deltas against the base**, the stops. Pushed alone on the batch's branch. **A new screen,
+   allowed files, criteria **as deltas against the base**, the stops. Pushed alone on the batch's branch, in the batches repository. **A new screen,
    module or function is only launched after your validated concept**: what the user does there, what they see there, what
    is outside the batch; the creative detail stays with the PL.
-3. **The dev**: it builds, measures, delivers a commit then a report. If it hits a point that is ambiguous, impossible or
+3. **The dev**: it builds, measures, delivers a commit to the code repository, then a report to the batches repository. If it hits a point that is ambiguous, impossible or
    contrary to the actual state, **it stops** (`STOP_<n>.md`) instead of deciding. **If the PL cannot launch a
    sub-agent**, it gives you a line to paste word for word into a new conversation, with the model, the effort and the
    session above it ([`templates/DEV_COMMAND.md`](templates/DEV_COMMAND.md) §B).
@@ -94,8 +107,8 @@ re-reads itself from the repository before any other move. **Its first reply quo
 baton commit**: if it does not name Opus, it stops and tells you, and you change the conversation's model.
 
 **The fixed line**, at the top of the checkpoint, under “Opus · new conversation in the project”: “You are
-Opus-PL-<Project>. Resume: attach with push access the repositories <owner> <Project>, <Project>-App (one clone at a
-time), git pull in <Project>, read `<Folder>/CHECKPOINT_<P>.md` in full (§0 first) and follow it.” It names all the
+Opus-PL-<Project>. Resume: attach with push access the repositories <owner> <Project>, <Project>-App, <Project>-Batches
+(one clone at a time), git pull in <Project>, read `<Folder>/CHECKPOINT_<P>.md` in full (§0 first) and follow it.” It names all the
 repositories: a session refuses an attachment you have not asked for in so many words, and the pasted line stands for
 that request.
 
@@ -118,7 +131,6 @@ Each is added without migrating anything. As long as the sign has not occurred, 
 | extension | when: the sign you have lived through | where |
 |---|---|---|
 | **Several PLs** (modes B and C) | a second module starts, or you want two subjects at the same time in two conversations | [`GUIDE.md`](GUIDE.md) §2a, §3a, §3b; `templates/METHOD.md` §1a |
-| **The public repository** | the code is public: the dev prompt and the batches go to a third, private repository, `<Project>-Batches` | `3_GITHUB.md` §6 B |
 | **The mirror in the project** | a conversation without a clone must read the living docs (the project carries a copy) | `templates/METHOD.md` §6 (“The living docs”); `3_GITHUB.md` §4 |
 | **The living-docs arbiter** | duplicated decision numbers, a board out of line, or a forgotten session that keeps its baton | `GUIDE.md` §2b; [`templates/ARBITER.md`](templates/ARBITER.md) (a GitHub Action) |
 | **The controller** | after the arbiter: the documents swell, repeat themselves or contradict each other, and nothing says so early enough | `GUIDE.md` §2b; [`templates/CONTROLLER.md`](templates/CONTROLLER.md) (a weekly session) |

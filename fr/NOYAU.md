@@ -1,5 +1,5 @@
 # NOYAU — la méthode CdP pour un projet à un seul CdP
-### 1er novembre 2026 · le document qui se suffit pour démarrer · mode A (`LISEZ_MOI.md` §2 bis)
+### 30 décembre 2026 · le document qui se suffit pour démarrer · mode A (`LISEZ_MOI.md` §2 bis)
 
 *Seul avec un CdP, lis ceci d'abord ; chaque modèle se lit au moment de le remplir. Le reste du package s'ajoute quand
 un signe vécu le demande (la table, à la fin). Les termes sont au [`GLOSSAIRE.md`](GLOSSAIRE.md).*
@@ -31,12 +31,24 @@ par « Décidé sans toi : … » ; une question simple reçoit une réponse dir
 conditions pratiques de sa commande priment sur le cadrage, qui prime sur le prompt du dev pour ce que fait le lot.
 
 **Tes gestes, avant la première session** :
-1. Sur GitHub, **crée deux dépôts privés vides** : `<Projet>` (les vivants) et `<Projet>-App` (le code) ; active au compte
-   **la protection des secrets au push** — elle ne bloque que les pushes vers des dépôts **publics** ; pour un dépôt
-   privé, elle n'existe que dans une **organisation payante** (GitHub Team ou Enterprise), pas sur un compte personnel.
-   **Protège `main` contre le force-push et la suppression** : sur un compte gratuit, GitHub n'applique pas les règles de
-   branche aux dépôts privés, **GitHub Pro (quelques dollars par mois) les applique** ; sans lui, en mode A, le seul garde
-   technique est le scan de secrets du banc (porte P12 du prompt du dev ; [`3_GITHUB.md`](3_GITHUB.md) §5).
+1. Sur GitHub, **crée trois dépôts vides** :
+
+   | dépôt | visibilité | porte |
+   |---|---|---|
+   | `<Projet>` | **privé** | les vivants : la méthode, le checkpoint, le registre, le plan, les chantiers |
+   | `<Projet>-App` | **public** | le code, ses tests, son `CHANGELOG` — et rien d'autre |
+   | `<Projet>-Lots` | **privé** | le prompt du dev, et un dossier par lot : cadrage, arrêts, rapport |
+
+   **Rien de privé n'entre dans `<Projet>-App`, dès le premier commit** : ni nom réel, ni donnée, ni cadrage, ni numéro
+   de décision. Ce qu'on y pousse reste dans l'historique, même retiré ensuite ([`3_GITHUB.md`](3_GITHUB.md) §6 B).
+   *Ton code doit rester privé ? Crée `<Projet>-App` en privé ; `<Projet>-Lots` devient facultatif : sans lui, le prompt
+   du dev et les dossiers de lots vivent dans `<Projet>-App`.*
+
+   Puis active au compte **la protection des secrets au push**, et **protège `main` contre le force-push et la
+   suppression**. Sur un compte gratuit, GitHub n'applique ces deux gardes qu'aux dépôts **publics** : `<Projet>-App` les
+   a, les deux privés non. **GitHub Pro (quelques dollars par mois) protège aussi le `main` des dépôts privés** ; la
+   protection des secrets d'un dépôt privé demande une **organisation payante** (GitHub Team ou Enterprise). Pour un code
+   privé, le seul garde technique contre un secret est donc le scan du banc (porte P12 du prompt du dev ; `3_GITHUB.md` §5).
 2. Sur claude.ai, **crée le projet** ; colle dans ses instructions
    [`1_INSTRUCTIONS_PROJET.md`](1_INSTRUCTIONS_PROJET.md) (version courte), les `<…>` remplis.
 3. **Personnalise la skill** ([`skill/SKILL.md`](skill/SKILL.md) : ses §1 et §8 te décrivent) et installe-la dans tes
@@ -47,7 +59,7 @@ conditions pratiques de sa commande priment sur le cadrage, qui prime sur le pro
 **Ce que le CdP crée à l'amorçage, en mode A** : au dépôt des vivants, un README, la méthode du projet, le checkpoint,
 le registre, le plan (et son journal des versions), `chantiers.yaml`, et les scripts copiés du package
 (`archiver_chantiers.py`, `generer_tableau.py` pour plus tard) ; au dépôt de code,
-`.gitattributes`, `.gitignore`, le `CHANGELOG` et le prompt du dev. Rien d'autre sans un signe.
+`.gitattributes`, `.gitignore` et le `CHANGELOG` ; au dépôt des lots, le prompt du dev. Rien d'autre sans un signe.
 
 ## 3 · Le cycle d'un lot
 
@@ -56,10 +68,10 @@ aucune porte n'est mesurable. Le premier lot de produit vient ensuite.
 
 1. **L'étude** : le CdP mesure l'état réel (jamais l'état supposé) et décide avec toi.
 2. **Le cadrage** : un seul document qui se suffit — ce que le lot fait, **ce qui ne bouge pas**, la liste exacte des
-   fichiers permis, des critères **en deltas contre la base**, les arrêts. Poussé seul sur la branche du lot. **Un écran,
+   fichiers permis, des critères **en deltas contre la base**, les arrêts. Poussé seul sur la branche du lot, au dépôt des lots. **Un écran,
    un module ou une fonction neufs ne se lancent qu'après ton concept validé** : ce que l'utilisateur y fait, ce qu'il y
    voit, ce qui est hors du lot ; le détail créatif reste au CdP.
-3. **Le dev** : il construit, mesure, livre un commit puis un rapport. S'il bute sur un point ambigu, impossible ou
+3. **Le dev** : il construit, mesure, livre un commit au dépôt de code, puis un rapport au dépôt des lots. S'il bute sur un point ambigu, impossible ou
    contraire à l'état réel, **il s'arrête** (`ARRET_<n>.md`) au lieu de trancher. **Si le CdP ne peut pas lancer de
    sous-agent**, il te donne une ligne à coller au mot près dans une conversation neuve, avec au-dessus le modèle,
    l'effort et la session ([`modeles/COMMANDE_DEV.md`](modeles/COMMANDE_DEV.md) §B).
@@ -94,8 +106,8 @@ tête de réponse, puis se relit au dépôt avant tout autre geste. **Sa premiè
 commit de témoin** : si elle ne nomme pas Opus, il s'arrête et te le dit, et tu changes le modèle de la conversation.
 
 **La ligne fixe**, en tête du checkpoint, sous « Opus · conversation neuve dans le projet » : « Tu es Opus-CdP-<Projet>.
-Reprends : rattache en accès push les dépôts <owner> <Projet>, <Projet>-App (un clone à la fois), fais git pull dans
-<Projet>, lis `<Dossier>/CHECKPOINT_<P>.md` en entier (§0 d'abord) et suis-le. » Elle nomme tous les dépôts : une
+Reprends : rattache en accès push les dépôts <owner> <Projet>, <Projet>-App, <Projet>-Lots (un clone à la fois), fais git pull
+dans <Projet>, lis `<Dossier>/CHECKPOINT_<P>.md` en entier (§0 d'abord) et suis-le. » Elle nomme tous les dépôts : une
 session refuse un rattachement que tu n'as pas demandé en toutes lettres, et la ligne collée vaut cette demande.
 
 ## 5 · Ce qui ne pardonne pas
@@ -116,7 +128,6 @@ Chacune s'ajoute sans rien migrer. Tant que le signe ne s'est pas produit, ne l'
 | extension | quand : le signe vécu | où |
 |---|---|---|
 | **Plusieurs CdP** (modes B et C) | un second module démarre, ou tu veux deux sujets en même temps dans deux conversations | [`LISEZ_MOI.md`](LISEZ_MOI.md) §2 bis, §3 bis, §3 ter ; `modeles/METHODE.md` §1 bis |
-| **Le dépôt public** | le code est public : le prompt du dev et les lots vont à un troisième dépôt, privé, `<Projet>-Lots` | `3_GITHUB.md` §6 B |
 | **Le miroir au projet** | une conversation sans clone doit lire les vivants (le projet en porte une copie) | `modeles/METHODE.md` §6 (« Les vivants ») ; `3_GITHUB.md` §4 |
 | **L'arbitre des vivants** | des numéros de décision en double, un tableau désaligné, ou une session oubliée qui garde son témoin | `LISEZ_MOI.md` §2 ter ; [`modeles/ARBITRE.md`](modeles/ARBITRE.md) (une action GitHub) |
 | **Le contrôleur** | après l'arbitre : les documents enflent, se répètent ou se contredisent, et rien ne le dit assez tôt | `LISEZ_MOI.md` §2 ter ; [`modeles/CONTROLEUR.md`](modeles/CONTROLEUR.md) (une session hebdomadaire) |

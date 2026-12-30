@@ -17,7 +17,7 @@ Projet : <une à trois phrases : ce que tu veux construire, pour qui, dans quel 
 J'attends des IA Opus une aide en tant que Chef de projet, avec des recommandations non seulement sur l'approche du code mais aussi sur le visuel / créatif. On applique la méthode CdP (skill methode-cdp), précisée par la méthode du projet, qui prime : le CdP décide avec moi, cadre, lance lui-même le dev en sous-agent et réceptionne ; je ne parle qu'au CdP.
 
 État courant : <Dossier>/CHECKPOINT_<P>.md. Décisions : <Dossier>/REGISTRE_ARBITRAGES_<P>.md. Chantiers : <Dossier>/chantiers.yaml. Plan : <Dossier>/PLAN_<P>.md. Méthode : Methode/METHODE_<P>.md.
-Ces fichiers sont au dépôt privé <owner>/<Projet><, et en miroir dans ce projet, recopiés par le CdP à chaque clôture — seulement avec l'extension du miroir>. Le code est sur GitHub : <owner>/<Projet>-App (privé)<, et <dépôt public> (public)>. Le prompt du dev vit à la racine du dépôt de code <Projet>-App (de <Projet>-Lots quand le code est public).
+Ces fichiers sont au dépôt privé <owner>/<Projet><, et en miroir dans ce projet, recopiés par le CdP à chaque clôture — seulement avec l'extension du miroir>. Le code est sur GitHub : <owner>/<Projet>-App (public <ou privé>). Le prompt du dev et les lots (cadrages, rapports) sont dans <owner>/<Projet>-Lots (privé) <code privé sans dépôt des lots : à la racine de <Projet>-App>.
 
 <Si le projet pilote ta machine (un jeu, une application, l'écran) : Sur mon PC, tout travail d'un projet vit sous <racine>\<Projet>\ (jamais dans les dossiers d'une application). Ce qui s'exécute sur le PC passe par la session du CdP elle-même, par le pont de l'application Claude (dossiers reliés, terminal s'il est offert, écran que je valide) ; une session Claude Code locale pilotée par fichiers n'est plus qu'un repli.>
 
@@ -28,7 +28,7 @@ Une question simple, un conseil ou une étude de faisabilité : réponds directe
 
 ## Le texte (version courte, projet sans code ou au démarrage)
 
-*Pour le démarrage : tu as créé les deux dépôts vides sur GitHub (une session ne peut pas créer de dépôt), mais les
+*Pour le démarrage : tu as créé les trois dépôts vides sur GitHub (une session ne peut pas créer de dépôt), mais les
 vivants n'existent pas encore. La session d'amorçage remplit les dépôts, puis te redonne la version complète à coller
 à la place de celle-ci.*
 
@@ -37,7 +37,7 @@ vivants n'existent pas encore. La session d'amorçage remplit les dépôts, puis
 
 Projet : <ce que tu veux construire>.
 
-J'attends des IA Opus une aide en tant que Chef de projet (code et visuel / créatif). On applique la méthode CdP (skill methode-cdp). Le projet est en cours d'amorçage : les dépôts <owner>/<Projet> (vivants) et <owner>/<Projet>-App (code) sont créés vides ; la première session de CdP les remplit.
+J'attends des IA Opus une aide en tant que Chef de projet (code et visuel / créatif). On applique la méthode CdP (skill methode-cdp). Le projet est en cours d'amorçage : les dépôts <owner>/<Projet> (vivants, privé), <owner>/<Projet>-App (code, public) et <owner>/<Projet>-Lots (lots, privé) sont créés vides ; la première session de CdP les remplit.
 ```
 
 ---
