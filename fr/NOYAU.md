@@ -44,11 +44,30 @@ conditions pratiques de sa commande priment sur le cadrage, qui prime sur le pro
    *Ton code doit rester privé ? Crée `<Projet>-App` en privé ; `<Projet>-Lots` devient facultatif : sans lui, le prompt
    du dev et les dossiers de lots vivent dans `<Projet>-App`.*
 
-   Puis active au compte **la protection des secrets au push**, et **protège `main` contre le force-push et la
-   suppression**. Sur un compte gratuit, GitHub n'applique ces deux gardes qu'aux dépôts **publics** : `<Projet>-App` les
-   a, les deux privés non. **GitHub Pro (quelques dollars par mois) protège aussi le `main` des dépôts privés** ; la
-   protection des secrets d'un dépôt privé demande une **organisation payante** (GitHub Team ou Enterprise). Pour un code
-   privé, le seul garde technique contre un secret est donc le scan du banc (porte P12 du prompt du dev ; `3_GITHUB.md` §5).
+   **Puis protège `<Projet>-App`**, sur le site de GitHub (les menus y sont en anglais). Trois réglages, une seule fois :
+
+   - **Les secrets, à ton compte** (un mot de passe ou un jeton poussé par erreur est refusé). C'est actif d'origine, il
+     suffit de vérifier : ta photo en haut à droite → *Settings* → *Code security* → à droite de *Push protection for
+     yourself*, le bouton doit proposer *Disable*. S'il propose *Enable*, clique.
+   - **Les secrets, au dépôt** (la même garde, pour tout ce qui y est poussé, une session de Claude comprise ; elle n'est pas
+     active d'origine) : page de `<Projet>-App` → *Settings* → *Advanced Security* → *Secret Protection* : *Enable*, puis
+     *Push protection* : *Enable*.
+   - **La branche `main`** (son historique ne peut être ni réécrit par un force-push, ni supprimé) : page de `<Projet>-App` →
+     *Settings* → *Rules* → *Rulesets* → *New ruleset* → *New branch ruleset*, puis :
+     1. *Ruleset name* : `main` ;
+     2. *Enforcement status* : *Active* — sur *Disabled*, la règle ne fait rien ;
+     3. *Bypass list* : vide, pour qu'elle vaille pour tous, toi compris ;
+     4. *Target branches* → *Add target* → *Include default branch* ;
+     5. dans les règles, laisse cochées *Restrict deletions* et *Block force pushes*, **et rien d'autre** : *Restrict updates*
+        ou *Require a pull request before merging* bloqueraient le CdP, qui pousse sur `main` ;
+     6. *Create*.
+
+   Le dépôt peut être encore vide : la règle s'appliquera à `main` dès sa création.
+
+   **Et les dépôts privés ?** Sur un compte gratuit, GitHub n'y offre aucune de ces gardes. Avec **GitHub Pro** (quelques
+   dollars par mois), la règle de `main` s'y pose par les mêmes clics ; la protection des secrets, elle, demande une
+   **organisation payante** (GitHub Team ou Enterprise). Pour un code privé, le seul garde technique contre un secret est
+   donc le scan du banc (porte P12 du prompt du dev ; `3_GITHUB.md` §5).
 2. Sur claude.ai, **crée le projet** ; colle dans ses instructions
    [`1_INSTRUCTIONS_PROJET.md`](1_INSTRUCTIONS_PROJET.md) (version courte), les `<…>` remplis.
 3. **Personnalise la skill** ([`skill/SKILL.md`](skill/SKILL.md) : ses §1 et §8 te décrivent) et installe-la dans tes

@@ -44,12 +44,30 @@ dev, the practical conditions of its command override the brief, which overrides
    *Your code must stay private? Create `<Project>-App` as private; `<Project>-Batches` becomes optional: without it, the
    dev prompt and the batch folders live in `<Project>-App`.*
 
-   Then turn on **secret protection at push** for the account, and **protect `main` against force-push and deletion**. On
-   a free account, GitHub applies these two safeguards to **public** repositories only: `<Project>-App` has them, the two
-   private ones do not. **GitHub Pro (a few dollars a month) also protects the `main` of private repositories**; secret
-   protection for a private repository requires a **paid organization** (GitHub Team or Enterprise). For private code, the
-   only technical safeguard against a secret is therefore the test bench's scan (gate P12 of the dev prompt;
-   `3_GITHUB.md` §5).
+   **Then protect `<Project>-App`**, on the GitHub website. Three settings, once:
+
+   - **Secrets, on your account** (a password or a token pushed by mistake is refused). It is on from the start, just
+     check: your picture at the top right → *Settings* → *Code security* → to the right of *Push protection for
+     yourself*, the button must offer *Disable*. If it offers *Enable*, click it.
+   - **Secrets, on the repository** (the same safeguard, for everything pushed there, a Claude session included; it is not
+     on from the start): page of `<Project>-App` → *Settings* → *Advanced Security* → *Secret Protection*: *Enable*, then
+     *Push protection*: *Enable*.
+   - **The `main` branch** (its history can be neither rewritten by a force-push nor deleted): page of `<Project>-App` →
+     *Settings* → *Rules* → *Rulesets* → *New ruleset* → *New branch ruleset*, then:
+     1. *Ruleset name*: `main`;
+     2. *Enforcement status*: *Active* — on *Disabled*, the rule does nothing;
+     3. *Bypass list*: empty, so that it holds for everyone, you included;
+     4. *Target branches* → *Add target* → *Include default branch*;
+     5. in the rules, leave *Restrict deletions* and *Block force pushes* ticked, **and nothing else**: *Restrict updates* or
+        *Require a pull request before merging* would block the PL, who pushes to `main`;
+     6. *Create*.
+
+   The repository may still be empty: the rule will apply to `main` as soon as it is created.
+
+   **And the private repositories?** On a free account, GitHub offers none of these safeguards there. With **GitHub Pro** (a
+   few dollars a month), the rule on `main` is set there with the same clicks; secret protection requires a **paid
+   organization** (GitHub Team or Enterprise). For private code, the only technical safeguard against a secret is therefore
+   the test bench's scan (gate P12 of the dev prompt; `3_GITHUB.md` §5).
 2. On claude.ai, **create the project**; paste into its instructions
    [`1_PROJECT_INSTRUCTIONS.md`](1_PROJECT_INSTRUCTIONS.md) (short version), the `<…>` filled in.
 3. **Customize the skill** ([`skill/SKILL.md`](skill/SKILL.md): its §1 and §8 describe you) and install it in your
